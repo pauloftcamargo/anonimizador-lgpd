@@ -101,9 +101,7 @@
       font-weight: 500;
     }
 
-    /* =====================================================================
-       ALTO CONTRASTE (eMAG / WCAG 2.1 AA)
-       ===================================================================== */
+    /* ALTO CONTRASTE (eMAG / WCAG 2.1 AA) */
     body.high-contrast,
     body.high-contrast.ufop-theme {
       --brand-primary: #000000;
@@ -220,7 +218,6 @@
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
-  <!-- Skip Link (eMAG 1.1) -->
   <a href="#mainContent" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[var(--brand-primary)] focus:text-white focus:text-xs focus:font-semibold focus:shadow-lg">
     Pular para o conteúdo principal (Alt+1)
   </a>
@@ -256,7 +253,6 @@
   <header style="background: linear-gradient(to right, var(--brand-dark), var(--brand-primary), var(--brand-dark)); border-bottom: 2px solid var(--brand-accent);" class="text-white sticky top-0 z-30 shadow-md transition-colors duration-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3.5">
-        <!-- Generic Inline SVG Shield Emblem (Default - Zero external dependency) -->
         <div id="genericLogoBox" class="bg-white/15 rounded-xl p-2 border border-white/25 flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
           <svg viewBox="0 0 36 36" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M18 3L5 8.5V17.5C5 25.6 10.5 33.1 18 35C25.5 33.1 31 25.6 31 17.5V8.5L18 3Z" fill="#0EA5E9" fill-opacity="0.25" stroke="#BAE6FD" stroke-width="2.2" stroke-linejoin="round"/>
@@ -266,7 +262,6 @@
           </svg>
         </div>
 
-        <!-- UFOP Crest (Shown only when UFOP profile is enabled) -->
         <div id="ufopLogoBox" class="hidden bg-white rounded-xl p-1.5 shadow-sm border border-white/80 items-center justify-center shrink-0" aria-label="Brasão oficial da UFOP">
           <img id="ufopLogoImg" src="https://fisica.ufop.br/sites/default/files/defis/files/logo-ufop.png" alt="Brasão oficial da Universidade Federal de Ouro Preto" class="h-11 w-auto max-w-full object-contain" />
           <svg id="ufopLogoFallback" viewBox="0 0 44 60" class="h-11 w-auto hidden" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -309,7 +304,7 @@
   <!-- Main Container -->
   <main id="mainContent" tabindex="-1" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
 
-    <!-- Collaborative Purpose Banner (Top of Page) -->
+    <!-- Collaborative Purpose Banner -->
     <section aria-label="Sobre esta iniciativa" class="bg-white rounded-xl border border-slate-200/90 shadow-sm px-4 py-3 flex items-start gap-3">
       <div style="background-color: var(--brand-soft-bg); color: var(--brand-primary); border-color: var(--brand-soft-border);" class="p-2 rounded-lg border shrink-0 mt-0.5" aria-hidden="true">
         <i data-lucide="heart-handshake" class="w-4 h-4"></i>
@@ -883,8 +878,8 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       highContrast: savedHighContrast,
       fontScale: isNaN(savedFontScale) ? 100 : Math.min(130, Math.max(85, savedFontScale)),
       text: savedUfopPref ? SAMPLES_UFOP.judicial : SAMPLES_GENERIC.judicial,
-      mode: 'tags', // 'tags' | 'tarja' | 'partial' | 'pseudo'
-      tab: 'split', // 'split' | 'input' | 'review' | 'output'
+      mode: 'tags',
+      tab: 'split',
       highlightOutput: true,
       customTerms: '',
       whitelist: savedUfopPref ? WHITELIST_UFOP : WHITELIST_GENERIC,
@@ -902,7 +897,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
     // =========================================================================
     function isValidCNH(val) {
       const d = val.replace(/\D/g, '');
-      if (d.length !== 11 || /^(\d){10}$/.test(d)) return false;
+      if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
       let sum1 = 0, sum2 = 0, dsc = 0;
       for (let i = 0, j = 9; i < 9; i++, j--) sum1 += parseInt(d[i], 10) * j;
       let dv1 = sum1 % 11;
@@ -936,7 +931,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
 
     function isValidPIS(val) {
       const d = val.replace(/\D/g, '');
-      if (d.length !== 11 || /^(\d){10}$/.test(d)) return false;
+      if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
       const w = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
       let sum = 0;
       for (let i = 0; i < 10; i++) sum += parseInt(d[i], 10) * w[i];
@@ -959,7 +954,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
 
     function isValidCPF(cpfDigits) {
       const digits = cpfDigits.replace(/\D/g, '');
-      if (digits.length !== 11 || /^(\d){10}$/.test(digits)) return false;
+      if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
       let sum = 0;
       for (let i = 0; i < 9; i++) sum += parseInt(digits.charAt(i), 10) * (10 - i);
       let rev1 = 11 - (sum % 11);
@@ -973,7 +968,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
     }
 
     function escapeRegExp(string) {
-      return string.replace(/[.*+?^${}()|[\]\]/g, '\$&');
+      return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
     function escapeHtml(str) {
@@ -991,8 +986,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         CATEGORIES.filter(c => c.enabled && (!c.ufopOnly || state.isUfop)).map(c => c.id)
       );
       const whitelistItems = state.whitelist
-        .split(/[,;
-]+/)
+        .split(/[,;\n]+/)
         .map(s => s.trim().toLowerCase())
         .filter(Boolean);
 
@@ -1035,83 +1029,81 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       }
 
       // 1. CPF
-      addMatches(/\d{3}\.\d{3}\.\d{3}-\d{2}/g, 'cpf', 'personal', 'Art. 5º, I (Dado Pessoal)', 'CPF');
-      addMatches(/(?:CPF(?:\s*n[º°]?|\s*:)?\s*)(\d{11})/gi, 'cpf', 'personal', 'Art. 5º, I (Dado Pessoal)', 'CPF', 1, isValidCPF);
+      addMatches(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, 'cpf', 'personal', 'Art. 5º, I (Dado Pessoal)', 'CPF');
+      addMatches(/(?:CPF(?:\s*n[º°]?|\s*:)?\s*)(\d{11})\b/gi, 'cpf', 'personal', 'Art. 5º, I (Dado Pessoal)', 'CPF', 1, isValidCPF);
 
       // 1b. CNH, Título de Eleitor, PIS/PASEP, Passaporte, Reservista, CNS, GeoCoord
-      addMatches(/(?:CNH|habilitação)\s*(?:n[º°]?|:)?\s*(\d{11})/gi, 'docs_dv', 'personal', 'Art. 5º, I (CNH - DV)', 'CNH', 1, isValidCNH);
-      addMatches(/(?:título\s+de\s+eleitor|título\s+eleitoral)\s*(?:n[º°]?|:)?\s*(\d{4}\s*\d{4}\s*\d{4}|\d{12})/gi, 'docs_dv', 'personal', 'Art. 5º, I (Título Eleitor - DV)', 'TITULO_ELEITOR', 1, isValidTituloEleitor);
-      addMatches(/(?:PIS\/PASEP|PIS|PASEP|NIT)\s*(?:n[º°]?|:)?\s*(\d{3}\.?\d{5}\.?\d{2}-?\d|\d{11})/gi, 'docs_dv', 'personal', 'Art. 5º, I (PIS/PASEP - DV)', 'PIS', 1, isValidPIS);
-      addMatches(/(?:passaporte)\s*(?:n[º°]?|:)?\s*([A-Z]{2}\d{6})/gi, 'docs_dv', 'personal', 'Art. 5º, I (Passaporte)', 'PASSAPORTE', 1);
-      addMatches(/(?:reservista|certificado\s+de\s+reservista)\s*(?:n[º°]?|:)?\s*([\d.\/-]{6,15})/gi, 'docs_dv', 'personal', 'Art. 5º, I (Reservista)', 'RESERVISTA', 1);
-      addMatches(/(?:CNS|Cartão\s+(?:Nacional\s+de\s+)?Saúde|SUS)\s*(?:n[º°]?|:)?\s*(\d{3}\s*\d{4}\s*\d{4}\s*\d{4}|\d{15})/gi, 'cns', 'sensitive', 'Art. 5º, II (CNS - Saúde)', 'CNS', 1, isValidCNS);
+      addMatches(/\b(?:CNH|habilitação)\s*(?:n[º°]?|:)?\s*(\d{11})\b/gi, 'docs_dv', 'personal', 'Art. 5º, I (CNH - DV)', 'CNH', 1, isValidCNH);
+      addMatches(/\b(?:título\s+de\s+eleitor|título\s+eleitoral)\s*(?:n[º°]?|:)?\s*(\d{4}\s*\d{4}\s*\d{4}|\d{12})\b/gi, 'docs_dv', 'personal', 'Art. 5º, I (Título Eleitor - DV)', 'TITULO_ELEITOR', 1, isValidTituloEleitor);
+      addMatches(/\b(?:PIS\/PASEP|PIS|PASEP|NIT)\s*(?:n[º°]?|:)?\s*(\d{3}\.?\d{5}\.?\d{2}-?\d|\d{11})\b/gi, 'docs_dv', 'personal', 'Art. 5º, I (PIS/PASEP - DV)', 'PIS', 1, isValidPIS);
+      addMatches(/\b(?:passaporte)\s*(?:n[º°]?|:)?\s*([A-Z]{2}\d{6})\b/gi, 'docs_dv', 'personal', 'Art. 5º, I (Passaporte)', 'PASSAPORTE', 1);
+      addMatches(/\b(?:reservista|certificado\s+de\s+reservista)\s*(?:n[º°]?|:)?\s*([\d.\/-]{6,15})\b/gi, 'docs_dv', 'personal', 'Art. 5º, I (Reservista)', 'RESERVISTA', 1);
+      addMatches(/\b(?:CNS|Cartão\s+(?:Nacional\s+de\s+)?Saúde|SUS)\s*(?:n[º°]?|:)?\s*(\d{3}\s*\d{4}\s*\d{4}\s*\d{4}|\d{15})\b/gi, 'cns', 'sensitive', 'Art. 5º, II (CNS - Saúde)', 'CNS', 1, isValidCNS);
       addMatches(/[-+]?(?:[1-8]?\d(?:\.\d{4,7})|90(?:\.0+))\s*,\s*[-+]?(?:180(?:\.0+)|(?:1[0-7]\d|\d{1,2})(?:\.\d{4,7}))/g, 'geo_coord', 'personal', 'Art. 5º, I (Geolocalização)', 'GEO_COORD');
 
       // 2. RG
-      addMatches(/(?:RG|Identidade|C\.?I\.?)\s*(?:n[º°]?|:)?\s*([A-Z]{0,2}-?\d{1,3}(?:\.\d{3}){1,2}-?[\dXx]?|\d{6,10}-?[\dXx]?)/gi, 'rg', 'personal', 'Art. 5º, I (Dado Pessoal)', 'RG', 1);
+      addMatches(/\b(?:RG|Identidade|C\.?I\.?)\s*(?:n[º°]?|:)?\s*([A-Z]{0,2}-?\d{1,3}(?:\.\d{3}){1,2}-?[\dXx]?|\d{6,10}-?[\dXx]?)/gi, 'rg', 'personal', 'Art. 5º, I (Dado Pessoal)', 'RG', 1);
 
       // 3. Email
-      addMatches(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, 'email', 'personal', 'Art. 5º, I (Dado Pessoal)', 'EMAIL');
+      addMatches(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, 'email', 'personal', 'Art. 5º, I (Dado Pessoal)', 'EMAIL');
 
       // 4. Phone
-      addMatches(/(?:\+55\s?)?(?:\(\d{2}\)\s?|\d{2}\s)(?:9\d{4}|\d{4})-?\d{4}/g, 'phone', 'personal', 'Art. 5º, I (Dado Pessoal)', 'TELEFONE');
+      addMatches(/(?:\+55\s?)?(?:\(\d{2}\)\s?|\b\d{2}\s)(?:9\d{4}|\d{4})-?\d{4}\b/g, 'phone', 'personal', 'Art. 5º, I (Dado Pessoal)', 'TELEFONE');
 
       // 5. CEP & Address
-      addMatches(/\d{5}-\d{3}/g, 'address', 'personal', 'Art. 5º, I (Dado Pessoal)', 'CEP');
-      addMatches(/(?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada)\s+[A-Za-zÁÉÍÓÚÂÊÔÃÕÇáéíóúâêôãõç][^.
-;]{3,110}?(?=(?:,\s*(?:CEP|telefone|celular|e-?mail|CPF)|[.
-;]|$))/gi, 'address', 'personal', 'Art. 5º, I (Dado Pessoal)', 'ENDERECO');
+      addMatches(/\b\d{5}-\d{3}\b/g, 'address', 'personal', 'Art. 5º, I (Dado Pessoal)', 'CEP');
+      addMatches(/\b(?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada)\s+[A-Za-zÁÉÍÓÚÂÊÔÃÕÇáéíóúâêôãõç][^.\n;]{3,110}?(?=(?:,\s*(?:CEP|telefone|celular|e-?mail|CPF)|[.\n;]|$))/gi, 'address', 'personal', 'Art. 5º, I (Dado Pessoal)', 'ENDERECO');
 
       // 6. Bank / PIX
-      addMatches(/(?:Agência|Ag\.?)\s*(?:n[º°]?|:)?\s*\d{3,5}(?:-\d)?/gi, 'bank', 'personal', 'Art. 5º, I (Dado Pessoal)', 'AGENCIA');
-      addMatches(/(?:Conta(?:\s+Corrente|\s+Poupança)?|C\/C|C\/P)\s*(?:n[º°]?|:)?\s*\d{4,12}(?:-[\dXx])?/gi, 'bank', 'personal', 'Art. 5º, I (Dado Pessoal)', 'CONTA');
+      addMatches(/\b(?:Agência|Ag\.?)\s*(?:n[º°]?|:)?\s*\d{3,5}(?:-\d)?\b/gi, 'bank', 'personal', 'Art. 5º, I (Dado Pessoal)', 'AGENCIA');
+      addMatches(/\b(?:Conta(?:\s+Corrente|\s+Poupança)?|C\/C|C\/P)\s*(?:n[º°]?|:)?\s*\d{4,12}(?:-[\dXx])?\b/gi, 'bank', 'personal', 'Art. 5º, I (Dado Pessoal)', 'CONTA');
       addMatches(/(?:chave\s+PIX\s*(?::|é|n[º°]?)?\s*)([^\s,;]+)/gi, 'bank', 'personal', 'Art. 5º, I (Dado Pessoal)', 'PIX', 1);
 
       // 7. Birthdate
       addMatches(/(?:nascid[oa]\s+em|data\s+de\s+nascimento\s*:?)\s*(\d{2}\/\d{2}\/\d{4})/gi, 'birthdate', 'personal', 'Art. 5º, I (Dado Pessoal)', 'DATA_NASC', 1);
 
       // 8. Vehicle Plate
-      addMatches(/(?:placa\s*(?:n[º°]?|:)?\s*)([A-Z]{3}-?\d[A-Z0-9]\d{2})/gi, 'plate', 'personal', 'Art. 5º, I (Dado Pessoal)', 'PLACA', 1);
+      addMatches(/(?:placa\s*(?:n[º°]?|:)?\s*)([A-Z]{3}-?\d[A-Z0-9]\d{2})\b/gi, 'plate', 'personal', 'Art. 5º, I (Dado Pessoal)', 'PLACA', 1);
 
       // 8b. Matrícula / SIAPE / PIS / CNH
-      addMatches(/(?:matrícula\s+SIAPE|SIAPE|matrícula|PIS\/PASEP|PIS|CNH)\s*(?:n[º°]?|:)?\s*([\d.\/-]{5,18})/gi, 'matricula', 'personal', 'Art. 5º, I (Dado Pessoal)', 'MATRICULA', 1);
+      addMatches(/\b(?:matrícula\s+SIAPE|SIAPE|matrícula|PIS\/PASEP|PIS|CNH)\s*(?:n[º°]?|:)?\s*([\d.\/-]{5,18})\b/gi, 'matricula', 'personal', 'Art. 5º, I (Dado Pessoal)', 'MATRICULA', 1);
 
       // 8c. Matrícula Discente UFOP (Somente quando Perfil UFOP ativo)
       if (state.isUfop) {
-        addMatches(/(?:matrícula\s*(?:n[º°]?|:)?\s*)?(\d{2}\.[12]\.\d{4})/gi, 'matricula_discente', 'personal', 'Art. 5º, I (Matrícula Discente)', 'MATRICULA_UFOP', 1);
+        addMatches(/\b(?:matrícula\s*(?:n[º°]?|:)?\s*)?(\d{2}\.[12]\.\d{4})\b/gi, 'matricula_discente', 'personal', 'Art. 5º, I (Matrícula Discente)', 'MATRICULA_UFOP', 1);
       }
 
       // 8d. Assinatura Eletrônica SEI e Códigos Verificador / CRC
       addMatches(/Documento\s+assinado\s+eletronicamente\s+por\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][A-Za-záéíóúâêôãõç]+(?:\s+(?:dos|das|da|de|do|e|[A-ZÁÉÍÓÚÂÊÔÃÕÇ][A-Za-záéíóúâêôãõç]+)){1,6})/g, 'sei_signature', 'process', 'Signatário Eletrônico SEI', 'SIGNATARIO_SEI', 1);
-      addMatches(/(?:código\s+verificador\s*(?::|n[º°]?)?\s*)(\d{6,10})/gi, 'sei_verificador', 'process', 'Código Verificador SEI', 'VERIFICADOR_SEI', 1);
-      addMatches(/(?:código\s+CRC\s*(?::|n[º°]?)?\s*)([A-F0-9]{6,12})/gi, 'sei_verificador', 'process', 'Código CRC SEI', 'CRC_SEI', 1);
+      addMatches(/(?:código\s+verificador\s*(?::|n[º°]?)?\s*)(\d{6,10})\b/gi, 'sei_verificador', 'process', 'Código Verificador SEI', 'VERIFICADOR_SEI', 1);
+      addMatches(/(?:código\s+CRC\s*(?::|n[º°]?)?\s*)([A-F0-9]{6,12})\b/gi, 'sei_verificador', 'process', 'Código CRC SEI', 'CRC_SEI', 1);
 
       // 9. Contextual Names
       addMatches(/(?:Reclamante|Reclamado|Autor(?:\(a\)|a)?|Réu|Ré|Requerente|Requerido|Servidor(?:\(a\)|a)?(?:\s+(?:Investigad(?:o|\(a\)|a)|Interessad(?:o|\(a\)|a)))?|Interessad(?:o|\(a\)|a)|Discente|Alun(?:o|\(a\)|a)|Bolsista|Declarante|Testemunha|Vítima|Menor|Paciente|Investigad(?:o|\(a\)|a)|Perit(?:o|\(a\)|a))\s*:\s*([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+(?:\s+(?:dos|das|da|de|do|e|[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+)){1,6})/g, 'names_auto', 'personal', 'Art. 5º, I (Dado Pessoal)', 'NOME', 1);
-      addMatches(/(?:Dr\.|Dra\.|Sr\.|Sra\.)\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+(?:\s+(?:dos|das|da|de|do|e|[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+)){1,5})/g, 'names_auto', 'personal', 'Art. 5º, I (Dado Pessoal)', 'NOME', 1);
+      addMatches(/\b(?:Dr\.|Dra\.|Sr\.|Sra\.)\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+(?:\s+(?:dos|das|da|de|do|e|[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+)){1,5})/g, 'names_auto', 'personal', 'Art. 5º, I (Dado Pessoal)', 'NOME', 1);
 
       if (enabledCats.has('names_auto')) {
         const detectedNames = [...new Set(rawMatches.filter(m => m.catId === 'names_auto').map(m => m.raw.trim()))];
         detectedNames.forEach(fullName => {
           if (fullName.length >= 4) {
-            addMatches(new RegExp('\b' + escapeRegExp(fullName) + '\b', 'gi'), 'names_auto', 'personal', 'Art. 5º, I (Dado Pessoal)', 'NOME');
+            addMatches(new RegExp('\\b' + escapeRegExp(fullName) + '\\b', 'gi'), 'names_auto', 'personal', 'Art. 5º, I (Dado Pessoal)', 'NOME');
           }
         });
       }
 
       // 10. Sensitive Health Data
-      addMatches(/CID(?:-?10)?\s*[A-Z]\d{2}(?:\.\d{1,2})?(?:\s*\([^)]+\))?/gi, 'sensitive_health', 'sensitive', 'Art. 5º, II (Dado Sensível - Saúde)', 'DADO_SAUDE');
-      addMatches(/(?:tratamento\s+psiquiátrico|episódio\s+depressivo|transtorno\s+bipolar|soropositivo|laudo\s+médico\s+pericial|atestado\s+médico)/gi, 'sensitive_health', 'sensitive', 'Art. 5º, II (Dado Sensível - Saúde)', 'DADO_SAUDE');
+      addMatches(/\bCID(?:-?10)?\s*[A-Z]\d{2}(?:\.\d{1,2})?(?:\s*\([^)]+\))?/gi, 'sensitive_health', 'sensitive', 'Art. 5º, II (Dado Sensível - Saúde)', 'DADO_SAUDE');
+      addMatches(/\b(?:tratamento\s+psiquiátrico|episódio\s+depressivo|transtorno\s+bipolar|soropositivo|laudo\s+médico\s+pericial|atestado\s+médico)\b/gi, 'sensitive_health', 'sensitive', 'Art. 5º, II (Dado Sensível - Saúde)', 'DADO_SAUDE');
 
       // 11. Sensitive Other
-      addMatches(/(?:filiação\s+ao\s+sindicato|filiado\s+ao\s+sindicato|dados\s+biométricos|biometria\s+facial|impressão\s+digital|origem\s+racial|convicção\s+religiosa|orientação\s+sexual)/gi, 'sensitive_other', 'sensitive', 'Art. 5º, II (Dado Sensível)', 'DADO_SENSIVEL');
+      addMatches(/\b(?:filiação\s+ao\s+sindicato|filiado\s+ao\s+sindicato|dados\s+biométricos|biometria\s+facial|impressão\s+digital|origem\s+racial|convicção\s+religiosa|orientação\s+sexual)\b/gi, 'sensitive_other', 'sensitive', 'Art. 5º, II (Dado Sensível)', 'DADO_SENSIVEL');
 
       // 12. OAB
-      addMatches(/OAB\/[A-Z]{2}\s*\d{3,7}(?:-[A-Z])?/g, 'oab', 'process', 'Identificador Profissional', 'OAB');
+      addMatches(/\bOAB\/[A-Z]{2}\s*\d{3,7}(?:-[A-Z])?\b/g, 'oab', 'process', 'Identificador Profissional', 'OAB');
 
       // 13. Process Numbers (CNJ & SEI)
-      addMatches(/\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}/g, 'process_num', 'process', 'Nº Processo CNJ', 'PROCESSO_CNJ');
-      addMatches(/\d{5}\.\d{6}\/\d{4}-\d{2}/g, 'process_num', 'process', 'Nº Processo SEI', 'PROCESSO_SEI');
+      addMatches(/\b\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}\b/g, 'process_num', 'process', 'Nº Processo CNJ', 'PROCESSO_CNJ');
+      addMatches(/\b\d{5}\.\d{6}\/\d{4}-\d{2}\b/g, 'process_num', 'process', 'Nº Processo SEI', 'PROCESSO_SEI');
 
       // 13b. Manual Text Redactions
       state.manualTextTerms.forEach(item => {
@@ -1135,8 +1127,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       // 14. Custom Terms
       if (enabledCats.has('custom') && state.customTerms.trim()) {
         const terms = state.customTerms
-          .split(/[
-,;]+/)
+          .split(/[\n,;]+/)
           .map(t => t.trim())
           .filter(t => t.length >= 2);
         terms.forEach(term => {
@@ -1284,9 +1275,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         footerLeft.innerHTML = '<strong class="text-[var(--brand-primary)]">UFOP</strong> • Universidade Federal de Ouro Preto — Ferramenta aberta (Licença MIT) criada por um servidor público da UFOP';
         lblSample1.textContent = 'Exemplo SEI-UFOP (PROGEP / SIASS)';
         lblSample2.textContent = 'Exemplo SEI-UFOP (Discente / PRACE)';
-        customTermsInput.placeholder = 'Ex: Fulano Fictício Exemplo
-SIAPE 0000000
-Matrícula 21.2.9999';
+        customTermsInput.placeholder = 'Ex: Fulano Fictício Exemplo\nSIAPE 0000000\nMatrícula 21.2.9999';
       } else {
         ufopLogo.classList.add('hidden');
         ufopLogo.classList.remove('flex');
@@ -1297,9 +1286,7 @@ Matrícula 21.2.9999';
         footerLeft.innerHTML = '<strong class="text-[var(--brand-primary)]">Anonimizador LGPD</strong> — Ferramenta aberta (Licença MIT) criada por um servidor público da UFOP';
         lblSample1.textContent = 'Exemplo Processo Administrativo (Saúde)';
         lblSample2.textContent = 'Exemplo Parecer Social / Sigiloso';
-        customTermsInput.placeholder = 'Ex: Fulano Fictício Exemplo
-SIAPE 0000000
-Protocolo 12345';
+        customTermsInput.placeholder = 'Ex: Fulano Fictício Exemplo\nSIAPE 0000000\nProtocolo 12345';
       }
 
       if (swapDefaults) {
@@ -1636,7 +1623,7 @@ Protocolo 12345';
     }
 
     function downloadFile(filename, content, mimeType = 'text/plain;charset=utf-8') {
-      const payload = mimeType.startsWith('text/plain') ? '﻿' + content : content;
+      const payload = mimeType.startsWith('text/plain') ? '\uFEFF' + content : content;
       const blob = new Blob([payload], { type: mimeType });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1862,22 +1849,17 @@ Protocolo 12345';
               content.items.forEach(item => {
                 const y = item.transform ? item.transform[5] : null;
                 if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
-                  pageStr += '
-';
-                } else if (pageStr && !pageStr.endsWith('
-') && !pageStr.endsWith(' ')) {
+                  pageStr += '\n';
+                } else if (pageStr && !pageStr.endsWith('\n') && !pageStr.endsWith(' ')) {
                   pageStr += ' ';
                 }
                 pageStr += item.str;
-                if (item.hasEOL) pageStr += '
-';
+                if (item.hasEOL) pageStr += '\n';
                 lastY = y;
               });
               pagesText.push(pageStr.trim());
             }
-            const fullText = pagesText.filter(Boolean).join('
-
-');
+            const fullText = pagesText.filter(Boolean).join('\n\n');
             if (!fullText) {
               state.text = '[PDF digitalizado sem camada de texto selecionável — utilize o botão "Tarjar PDF Visualmente" acima para aplicar tarjas manuais diretamente nas páginas e clique em "Baixar .PDF".]';
               state.ignoredKeys.clear();
@@ -1999,18 +1981,15 @@ Protocolo 12345';
               content.items.forEach(item => {
                 const y = item.transform ? item.transform[5] : null;
                 if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
-                  pageStr += '
-';
-                } else if (pageStr && !pageStr.endsWith('
-') && !pageStr.endsWith(' ')) {
+                  pageStr += '\n';
+                } else if (pageStr && !pageStr.endsWith('\n') && !pageStr.endsWith(' ')) {
                   pageStr += ' ';
                 }
                 const itemStart = pageStr.length;
                 pageStr += item.str;
                 const itemEnd = pageStr.length;
                 spans.push({ item, itemStart, itemEnd });
-                if (item.hasEOL) pageStr += '
-';
+                if (item.hasEOL) pageStr += '\n';
                 lastY = y;
               });
 
@@ -2126,8 +2105,7 @@ Protocolo 12345';
         doc.text(`Processamento local em ${dateLabel} | Tecnica: ${state.mode.toUpperCase()} | Itens tratados: ${activeMatches.length}`, margin, 16.5);
 
         const safeOut = out.replace(/[—–]/g, '-');
-        const rawParagraphs = safeOut.split('
-');
+        const rawParagraphs = safeOut.split('\n');
         let y = 31;
         const lineHeight = 5.4;
 

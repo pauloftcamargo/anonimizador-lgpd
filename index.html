@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title id="pageTitle">Anonimizador LGPD — Tratamento de Documentos e Processos</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" integrity="sha384-ieG+IKD0d/ZPXyCBTMVqs/+2T399ca0754251660372185346342185346342185" crossorigin="anonymous" onerror="this.removeAttribute('integrity')"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/tAINYMv+adamb/7+r" crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous"></script>
   <meta name="referrer" content="no-referrer" />
@@ -17,7 +17,11 @@
       --brand-accent-light: #bae6fd;
       --brand-soft-bg: #eff6ff;
       --brand-soft-border: #bfdbfe;
-      --brand-subtext: rgba(219, 234, 254, 0.9);
+      --brand-subtext: rgba(219, 234, 254, 0.92);
+      --font-scale: 100%;
+    }
+    html {
+      font-size: var(--font-scale);
     }
     body.ufop-theme {
       --brand-primary: #7A1C24;
@@ -26,7 +30,7 @@
       --brand-accent-light: #F3D98B;
       --brand-soft-bg: #fff1f2;
       --brand-soft-border: #fecdd3;
-      --brand-subtext: rgba(255, 228, 230, 0.88);
+      --brand-subtext: rgba(255, 228, 230, 0.9);
     }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -96,6 +100,105 @@
       font-size: 0.85em;
       font-weight: 500;
     }
+
+    /* =====================================================================
+       ALTO CONTRASTE (eMAG / WCAG 2.1 AA)
+       ===================================================================== */
+    body.high-contrast,
+    body.high-contrast.ufop-theme {
+      --brand-primary: #000000;
+      --brand-dark: #000000;
+      --brand-accent: #FFFF00;
+      --brand-accent-light: #FFFF00;
+      --brand-soft-bg: #000000;
+      --brand-soft-border: #FFFF00;
+      --brand-subtext: #FFFF00;
+      background-color: #000000 !important;
+      color: #FFFFFF !important;
+    }
+    body.high-contrast header {
+      background: #000000 !important;
+      border-bottom: 2px solid #FFFF00 !important;
+    }
+    body.high-contrast section,
+    body.high-contrast aside,
+    body.high-contrast footer,
+    body.high-contrast table,
+    body.high-contrast thead,
+    body.high-contrast tbody,
+    body.high-contrast tr,
+    body.high-contrast .bg-white,
+    body.high-contrast .bg-slate-50,
+    body.high-contrast .bg-slate-50\/70,
+    body.high-contrast .bg-slate-50\/50,
+    body.high-contrast .bg-slate-100,
+    body.high-contrast .bg-slate-200\/70,
+    body.high-contrast .bg-amber-50,
+    body.high-contrast .bg-emerald-50,
+    body.high-contrast .bg-emerald-50\/50,
+    body.high-contrast #legalModal > div,
+    body.high-contrast #pseudoExportModal > div,
+    body.high-contrast #restoreModal > div,
+    body.high-contrast #pdfRedactorModal > div {
+      background-color: #000000 !important;
+      color: #FFFFFF !important;
+      border-color: #FFFFFF !important;
+    }
+    body.high-contrast p,
+    body.high-contrast span,
+    body.high-contrast label,
+    body.high-contrast div,
+    body.high-contrast td,
+    body.high-contrast th,
+    body.high-contrast h1,
+    body.high-contrast h2,
+    body.high-contrast h3,
+    body.high-contrast h4,
+    body.high-contrast li {
+      color: #FFFFFF !important;
+    }
+    body.high-contrast strong,
+    body.high-contrast code,
+    body.high-contrast a {
+      color: #FFFF00 !important;
+    }
+    body.high-contrast button,
+    body.high-contrast label[for="fileInput"],
+    body.high-contrast label[for="ufopModeToggle"] {
+      background-color: #000000 !important;
+      color: #FFFF00 !important;
+      border: 1.5px solid #FFFF00 !important;
+    }
+    body.high-contrast button:hover,
+    body.high-contrast button[aria-selected="true"] {
+      background-color: #FFFF00 !important;
+      color: #000000 !important;
+    }
+    body.high-contrast button:hover span,
+    body.high-contrast button[aria-selected="true"] {
+      color: #000000 !important;
+    }
+    body.high-contrast input,
+    body.high-contrast textarea {
+      background-color: #000000 !important;
+      color: #FFFFFF !important;
+      border: 1.5px solid #FFFF00 !important;
+    }
+    body.high-contrast .hl-personal,
+    body.high-contrast .hl-sensitive,
+    body.high-contrast .hl-process {
+      background-color: #FFFF00 !important;
+      color: #000000 !important;
+      border-bottom: 2px solid #FFFFFF !important;
+      font-weight: 700;
+    }
+    body.high-contrast .hl-redacted,
+    body.high-contrast .hl-redacted-tag {
+      background-color: #FFFFFF !important;
+      color: #000000 !important;
+      font-weight: 700;
+    }
+
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -110,29 +213,62 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
-    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
-      outline: 2px solid var(--brand-primary);
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, label:focus-within, [tabindex]:focus-visible {
+      outline: 3px solid #f59e0b;
       outline-offset: 2px;
     }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  <!-- Skip Link (eMAG 1.1) -->
   <a href="#mainContent" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[var(--brand-primary)] focus:text-white focus:text-xs focus:font-semibold focus:shadow-lg">
-    Pular para o conteúdo principal
+    Pular para o conteúdo principal (Alt+1)
   </a>
+
+  <!-- Accessibility Utility Bar (eMAG) -->
+  <div role="region" aria-label="Barra de acessibilidade" class="bg-slate-950 text-slate-200 border-b border-slate-800 text-[11px]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <a href="#mainContent" class="hover:text-white underline-offset-2 hover:underline">Ir para o conteúdo</a>
+        <span aria-hidden="true" class="text-slate-600">|</span>
+        <a href="#entitiesSection" class="hover:text-white underline-offset-2 hover:underline">Ir para itens detectados</a>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-slate-400 hidden sm:inline">Acessibilidade:</span>
+        <button id="btnFontDecrease" type="button" aria-label="Diminuir tamanho da fonte" title="Diminuir fonte" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-white font-semibold border border-slate-700 transition">
+          A-
+        </button>
+        <button id="btnFontReset" type="button" aria-label="Tamanho padrão da fonte" title="Restaurar tamanho da fonte" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-white font-semibold border border-slate-700 transition">
+          A
+        </button>
+        <button id="btnFontIncrease" type="button" aria-label="Aumentar tamanho da fonte" title="Aumentar fonte" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-white font-semibold border border-slate-700 transition">
+          A+
+        </button>
+        <button id="btnHighContrast" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold border border-slate-700 transition">
+          <span aria-hidden="true">◐</span>
+          <span>Alto Contraste</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Top Header -->
   <header style="background: linear-gradient(to right, var(--brand-dark), var(--brand-primary), var(--brand-dark)); border-bottom: 2px solid var(--brand-accent);" class="text-white sticky top-0 z-30 shadow-md transition-colors duration-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3.5">
-        <!-- Generic Shield Icon (Default) -->
-        <div id="genericLogoBox" class="bg-white/10 rounded-xl p-2.5 border border-white/20 flex items-center justify-center shrink-0" aria-hidden="true">
-          <i data-lucide="shield-check" class="w-7 h-7 text-[var(--brand-accent-light)]"></i>
+        <!-- Generic Inline SVG Shield Emblem (Default - Zero external dependency) -->
+        <div id="genericLogoBox" class="bg-white/15 rounded-xl p-2 border border-white/25 flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+          <svg viewBox="0 0 36 36" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 3L5 8.5V17.5C5 25.6 10.5 33.1 18 35C25.5 33.1 31 25.6 31 17.5V8.5L18 3Z" fill="#0EA5E9" fill-opacity="0.25" stroke="#BAE6FD" stroke-width="2.2" stroke-linejoin="round"/>
+            <rect x="13" y="17" width="10" height="8" rx="1.8" fill="#FFFFFF"/>
+            <path d="M15 17V14.5C15 12.84 16.34 11.5 18 11.5C19.66 11.5 21 12.84 21 14.5V17" stroke="#BAE6FD" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="18" cy="21" r="1.2" fill="#1E3A8A"/>
+          </svg>
         </div>
 
         <!-- UFOP Crest (Shown only when UFOP profile is enabled) -->
         <div id="ufopLogoBox" class="hidden bg-white rounded-xl p-1.5 shadow-sm border border-white/80 items-center justify-center shrink-0" aria-label="Brasão oficial da UFOP">
-          <img id="ufopLogoImg" src="https://fisica.ufop.br/sites/default/files/defis/files/logo-ufop.png" alt="Brasão UFOP" class="h-11 w-auto max-w-full object-contain" />
+          <img id="ufopLogoImg" src="https://fisica.ufop.br/sites/default/files/defis/files/logo-ufop.png" alt="Brasão oficial da Universidade Federal de Ouro Preto" class="h-11 w-auto max-w-full object-contain" />
           <svg id="ufopLogoFallback" viewBox="0 0 44 60" class="h-11 w-auto hidden" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <rect x="2" y="2" width="40" height="32" rx="2" fill="#5C6265"/>
             <path d="M22 6C15 6 10 10 11 15C12 18 16 18 18 16C19 19 15 22 12 21C11 25 16 28 22 28C28 28 33 25 32 21C29 22 25 19 26 16C28 18 32 18 33 15C34 10 29 6 22 6Z" fill="#FFFFFF"/>
@@ -158,12 +294,12 @@
         </label>
 
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-950/60 text-emerald-200 border border-emerald-400/40" title="Nenhum arquivo ou texto é enviado para servidores externos">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span aria-hidden="true" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           100% Local no Navegador
         </span>
 
         <button id="btnOpenLegalModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 text-white border border-white/20 transition">
-          <i data-lucide="scale" class="w-3.5 h-3.5 text-[var(--brand-accent-light)]"></i>
+          <i data-lucide="scale" aria-hidden="true" class="w-3.5 h-3.5 text-[var(--brand-accent-light)]"></i>
           Base Legal LGPD / CGU
         </button>
       </div>
@@ -175,7 +311,7 @@
 
     <!-- Collaborative Purpose Banner (Top of Page) -->
     <section aria-label="Sobre esta iniciativa" class="bg-white rounded-xl border border-slate-200/90 shadow-sm px-4 py-3 flex items-start gap-3">
-      <div style="background-color: var(--brand-soft-bg); color: var(--brand-primary); border-color: var(--brand-soft-border);" class="p-2 rounded-lg border shrink-0 mt-0.5">
+      <div style="background-color: var(--brand-soft-bg); color: var(--brand-primary); border-color: var(--brand-soft-border);" class="p-2 rounded-lg border shrink-0 mt-0.5" aria-hidden="true">
         <i data-lucide="heart-handshake" class="w-4 h-4"></i>
       </div>
       <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
@@ -184,75 +320,75 @@
     </section>
 
     <!-- Quick Action Bar & Samples -->
-    <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+    <section aria-label="Ações rápidas e carregamento de arquivos" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 mr-1">Carregar:</span>
         <button id="btnSampleJudicial" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-          <i data-lucide="gavel" class="w-3.5 h-3.5 text-[var(--brand-primary)]"></i>
+          <i data-lucide="gavel" aria-hidden="true" class="w-3.5 h-3.5 text-[var(--brand-primary)]"></i>
           <span id="lblSample1">Exemplo Processo Administrativo (Saúde)</span>
         </button>
         <button id="btnSamplePad" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-          <i data-lucide="file-lock-2" class="w-3.5 h-3.5 text-amber-600"></i>
+          <i data-lucide="file-lock-2" aria-hidden="true" class="w-3.5 h-3.5 text-amber-600"></i>
           <span id="lblSample2">Exemplo Parecer Social / Sigiloso</span>
         </button>
-        <label style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border); color: var(--brand-primary);" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border hover:opacity-90 cursor-pointer transition">
-          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-          Abrir Arquivo (.pdf, .txt, .md, .csv)
-          <input id="fileInput" type="file" accept=".pdf,.txt,.md,.csv,.json,.log" class="hidden" />
+        <label for="fileInput" style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border); color: var(--brand-primary);" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border hover:opacity-90 cursor-pointer transition">
+          <i data-lucide="upload" aria-hidden="true" class="w-3.5 h-3.5"></i>
+          <span>Abrir Arquivo (.pdf, .txt, .md, .csv)</span>
+          <input id="fileInput" type="file" accept=".pdf,.txt,.md,.csv,.json,.log" class="sr-only" />
         </label>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
         <button id="btnOpenPdfRedactor" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition">
-          <i data-lucide="highlighter" class="w-3.5 h-3.5 text-[var(--brand-accent-light)]"></i>
+          <i data-lucide="highlighter" aria-hidden="true" class="w-3.5 h-3.5 text-[var(--brand-accent-light)]"></i>
           Tarjar PDF Visualmente
         </button>
         <button id="btnOpenRestoreModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
-          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <i data-lucide="rotate-ccw" aria-hidden="true" class="w-3.5 h-3.5"></i>
           Restaurar Pseudônimos
         </button>
         <button id="btnClearText" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition">
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <i data-lucide="trash-2" aria-hidden="true" class="w-3.5 h-3.5"></i>
           Limpar Texto
         </button>
       </div>
     </section>
 
     <!-- KPI Summary Row -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <section aria-label="Resumo estatístico da análise" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
         <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
           <span>Ocorrências Detectadas</span>
-          <i data-lucide="scan-search" class="w-4 h-4 text-slate-400"></i>
+          <i data-lucide="scan-search" aria-hidden="true" class="w-4 h-4 text-slate-400"></i>
         </div>
-        <div id="statTotal" class="mt-1.5 text-2xl font-bold text-slate-900">0</div>
+        <div id="statTotal" aria-live="polite" class="mt-1.5 text-2xl font-bold text-slate-900">0</div>
         <div id="statActive" class="text-xs text-slate-500 mt-0.5">0 ativas para anonimização</div>
       </div>
 
       <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
         <div class="flex items-center justify-between text-xs text-amber-700 font-medium">
           <span>Dados Pessoais (Art. 5º, I)</span>
-          <i data-lucide="user-check" class="w-4 h-4 text-amber-500"></i>
+          <i data-lucide="user-check" aria-hidden="true" class="w-4 h-4 text-amber-500"></i>
         </div>
-        <div id="statPersonal" class="mt-1.5 text-2xl font-bold text-amber-700">0</div>
+        <div id="statPersonal" aria-live="polite" class="mt-1.5 text-2xl font-bold text-amber-700">0</div>
         <div class="text-xs text-slate-500 mt-0.5">CPF, RG, contatos, nomes, endereços</div>
       </div>
 
       <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
         <div class="flex items-center justify-between text-xs text-rose-700 font-medium">
           <span>Dados Sensíveis (Art. 5º, II)</span>
-          <i data-lucide="heart-pulse" class="w-4 h-4 text-rose-500"></i>
+          <i data-lucide="heart-pulse" aria-hidden="true" class="w-4 h-4 text-rose-500"></i>
         </div>
-        <div id="statSensitive" class="mt-1.5 text-2xl font-bold text-rose-700">0</div>
+        <div id="statSensitive" aria-live="polite" class="mt-1.5 text-2xl font-bold text-rose-700">0</div>
         <div class="text-xs text-slate-500 mt-0.5">Saúde, CID, sindicato, biometria</div>
       </div>
 
       <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
         <div class="flex items-center justify-between text-xs text-emerald-700 font-medium">
           <span>Classificação LAI / LGPD</span>
-          <i data-lucide="shield-alert" class="w-4 h-4 text-emerald-500"></i>
+          <i data-lucide="shield-alert" aria-hidden="true" class="w-4 h-4 text-emerald-500"></i>
         </div>
-        <div id="statModeBadge" class="mt-1.5 text-sm font-bold text-rose-700">Restrito (LAI / LGPD)</div>
+        <div id="statModeBadge" aria-live="polite" class="mt-1.5 text-sm font-bold text-rose-700">Restrito (LAI / LGPD)</div>
         <div id="statModeDesc" class="text-xs text-slate-500 mt-0.5">Anonimização (Art. 12) • Sem chave</div>
       </div>
     </section>
@@ -261,14 +397,14 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
       <!-- Left Sidebar: Controls & Rules -->
-      <aside class="lg:col-span-4 space-y-4">
+      <aside aria-label="Configurações de anonimização" class="lg:col-span-4 space-y-4">
 
         <!-- Technique Selection -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
-          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[var(--brand-primary)]"></i>
+        <fieldset class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <legend class="text-sm font-bold text-slate-800 flex items-center gap-2 px-1">
+            <i data-lucide="sliders-horizontal" aria-hidden="true" class="w-4 h-4 text-[var(--brand-primary)]"></i>
             Técnica de Tratamento
-          </h2>
+          </legend>
 
           <div class="space-y-2">
             <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-[var(--brand-primary)] has-[:checked]:bg-slate-50">
@@ -303,19 +439,19 @@
               </div>
             </label>
           </div>
-        </div>
+        </fieldset>
 
         <!-- Detection Categories -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <i data-lucide="list-filter" class="w-4 h-4 text-[var(--brand-primary)]"></i>
+              <i data-lucide="list-filter" aria-hidden="true" class="w-4 h-4 text-[var(--brand-primary)]"></i>
               Categorias Monitoradas
             </h2>
             <button id="btnToggleAllCats" type="button" class="text-xs text-[var(--brand-primary)] hover:underline font-medium">Alternar todas</button>
           </div>
 
-          <div id="categoriesContainer" class="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+          <div id="categoriesContainer" role="group" aria-label="Categorias de dados monitoradas" class="space-y-1.5 max-h-64 overflow-y-auto pr-1">
             <!-- Populated by JS -->
           </div>
         </div>
@@ -323,7 +459,7 @@
         <!-- Custom Terms & Whitelist -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
           <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <i data-lucide="user-plus" class="w-4 h-4 text-[var(--brand-primary)]"></i>
+            <i data-lucide="user-plus" aria-hidden="true" class="w-4 h-4 text-[var(--brand-primary)]"></i>
             Nomes e Termos Específicos
           </h2>
           <p class="text-xs text-slate-500">Adicione nomes completos das partes, testemunhas, empresas ou matrículas para garantir supressão integral (um por linha ou separados por vírgula).</p>
@@ -345,27 +481,27 @@
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
             <div role="tablist" aria-label="Modos de visualização do documento" class="flex items-center gap-1 bg-slate-200/70 p-1 rounded-lg">
-              <button type="button" role="tab" aria-selected="true" data-tab="split" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition">Lado a Lado</button>
-              <button type="button" role="tab" aria-selected="false" data-tab="input" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Texto Original</button>
-              <button type="button" role="tab" aria-selected="false" data-tab="review" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Revisão (Destaques)</button>
-              <button type="button" role="tab" aria-selected="false" data-tab="output" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Resultado Anonimizado</button>
+              <button type="button" role="tab" id="tab-split" aria-controls="panelsGrid" aria-selected="true" tabindex="0" data-tab="split" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition">Lado a Lado</button>
+              <button type="button" role="tab" id="tab-input" aria-controls="panelInput" aria-selected="false" tabindex="-1" data-tab="input" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Texto Original</button>
+              <button type="button" role="tab" id="tab-review" aria-controls="panelReview" aria-selected="false" tabindex="-1" data-tab="review" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Revisão (Destaques)</button>
+              <button type="button" role="tab" id="tab-output" aria-controls="panelOutput" aria-selected="false" tabindex="-1" data-tab="output" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Resultado Anonimizado</button>
             </div>
 
             <div class="flex items-center gap-2 flex-wrap">
               <button id="btnCopyOutput" type="button" style="background-color: var(--brand-primary);" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold hover:opacity-90 text-white shadow-sm transition">
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <i data-lucide="copy" aria-hidden="true" class="w-3.5 h-3.5"></i>
                 Copiar Resultado
               </button>
               <button id="btnDownloadTxt" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
-                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <i data-lucide="download" aria-hidden="true" class="w-3.5 h-3.5"></i>
                 Baixar .TXT
               </button>
               <button id="btnDownloadPdf" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">
-                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                <i data-lucide="file-text" aria-hidden="true" class="w-3.5 h-3.5"></i>
                 Baixar .PDF
               </button>
               <button id="btnDownloadAudit" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition">
-                <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+                <i data-lucide="file-check-2" aria-hidden="true" class="w-3.5 h-3.5"></i>
                 Relatório LGPD
               </button>
             </div>
@@ -373,7 +509,7 @@
 
           <!-- Token Collision Warning Banner -->
           <div id="tokenCollisionBanner" role="status" aria-live="polite" class="hidden px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-900 text-xs flex items-center gap-2">
-            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+            <i data-lucide="alert-triangle" aria-hidden="true" class="w-4 h-4 text-amber-600 shrink-0"></i>
             <span><strong>Aviso de cobertura:</strong> O texto de entrada já contém marcações no formato de token (ex: <code class="bg-amber-100 px-1 rounded">[CPF_1]</code> ou <code class="bg-amber-100 px-1 rounded">[PSEUDO_...]</code>). Verifique para evitar conflito na restauração.</span>
           </div>
 
@@ -381,7 +517,7 @@
           <div id="panelsGrid" class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
 
             <!-- Input Textarea Panel -->
-            <div id="panelInput" class="p-4 flex flex-col">
+            <div id="panelInput" role="tabpanel" aria-labelledby="tab-input" class="p-4 flex flex-col">
               <div class="flex items-center justify-between mb-2">
                 <label for="sourceText" class="text-xs font-bold uppercase tracking-wider text-slate-600">1. Texto do Documento (Original)</label>
                 <span id="charCountInput" class="text-[11px] text-slate-400">0 caracteres</span>
@@ -390,48 +526,48 @@
             </div>
 
             <!-- Review Highlights Panel -->
-            <div id="panelReview" class="p-4 flex-col hidden">
+            <div id="panelReview" role="tabpanel" aria-labelledby="tab-review" class="p-4 flex-col hidden">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Revisão Interativa (selecione texto para tarjar)</span>
                   <button id="btnRedactSelection" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">
-                    <i data-lucide="pen-line" class="w-3 h-3 text-[var(--brand-accent-light)]"></i>
+                    <i data-lucide="pen-line" aria-hidden="true" class="w-3 h-3 text-[var(--brand-accent-light)]"></i>
                     Tarjar Seleção
                   </button>
                 </div>
                 <div class="flex items-center gap-2 text-[11px]">
-                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-amber-300 border border-amber-600"></span> Pessoal</span>
-                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-rose-300 border border-rose-600"></span> Sensível</span>
-                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-indigo-200 border border-indigo-600"></span> Processo</span>
+                  <span class="inline-flex items-center gap-1"><span aria-hidden="true" class="w-2.5 h-2.5 rounded bg-amber-300 border border-amber-600"></span> Pessoal</span>
+                  <span class="inline-flex items-center gap-1"><span aria-hidden="true" class="w-2.5 h-2.5 rounded bg-rose-300 border border-rose-600"></span> Sensível</span>
+                  <span class="inline-flex items-center gap-1"><span aria-hidden="true" class="w-2.5 h-2.5 rounded bg-indigo-200 border border-indigo-600"></span> Processo</span>
                 </div>
               </div>
-              <div id="reviewContainer" class="flex-1 rounded-lg border border-slate-200 bg-slate-50/50 p-3.5 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap overflow-y-auto max-h-[460px] min-h-[340px]"></div>
+              <div id="reviewContainer" aria-label="Área de revisão interativa de dados detectados" class="flex-1 rounded-lg border border-slate-200 bg-slate-50/50 p-3.5 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap overflow-y-auto max-h-[460px] min-h-[340px]"></div>
             </div>
 
             <!-- Output Panel -->
-            <div id="panelOutput" class="p-4 flex flex-col">
+            <div id="panelOutput" role="tabpanel" aria-labelledby="tab-output" class="p-4 flex flex-col">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">2. Versão Anonimizada</span>
                 <div class="flex items-center gap-2">
-                  <button id="btnTogglePreviewMode" type="button" class="text-[11px] font-medium text-[var(--brand-primary)] hover:underline">Alternar destaque visual</button>
+                  <button id="btnTogglePreviewMode" type="button" aria-pressed="true" class="text-[11px] font-medium text-[var(--brand-primary)] hover:underline">Alternar destaque visual</button>
                 </div>
               </div>
-              <div id="outputPreview" class="flex-1 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap overflow-y-auto max-h-[460px] min-h-[340px] text-slate-800"></div>
+              <div id="outputPreview" aria-label="Pré-visualização do texto anonimizado" class="flex-1 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap overflow-y-auto max-h-[460px] min-h-[340px] text-slate-800"></div>
             </div>
 
           </div>
         </div>
 
         <!-- Detected Entities Table + Pseudo Mapping -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <section id="entitiesSection" aria-label="Tabela de itens identificados" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
-            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <i data-lucide="table-properties" class="w-4 h-4 text-[var(--brand-primary)]"></i>
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="table-properties" aria-hidden="true" class="w-4 h-4 text-[var(--brand-primary)]"></i>
               Itens Identificados no Documento
-            </h3>
+            </h2>
             <div class="flex items-center gap-2">
               <button id="btnDownloadPseudoMap" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition">
-                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                <i data-lucide="key-round" aria-hidden="true" class="w-3.5 h-3.5"></i>
                 Baixar Chave De-Para (.JSON)
               </button>
               <span id="detectedSummaryLabel" class="text-xs text-slate-500">0 itens</span>
@@ -440,13 +576,14 @@
 
           <div class="overflow-x-auto max-h-72 overflow-y-auto">
             <table class="w-full text-left border-collapse text-xs">
+              <caption class="sr-only">Lista de dados pessoais, sensíveis e identificadores detectados no documento</caption>
               <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
                 <tr>
-                  <th class="py-2.5 px-3 font-semibold">Categoria</th>
-                  <th class="py-2.5 px-3 font-semibold">Enquadramento LGPD</th>
-                  <th class="py-2.5 px-3 font-semibold">Valor Original</th>
-                  <th class="py-2.5 px-3 font-semibold">Substituição</th>
-                  <th class="py-2.5 px-3 font-semibold text-right">Ação</th>
+                  <th scope="col" class="py-2.5 px-3 font-semibold">Categoria</th>
+                  <th scope="col" class="py-2.5 px-3 font-semibold">Enquadramento LGPD</th>
+                  <th scope="col" class="py-2.5 px-3 font-semibold">Valor Original</th>
+                  <th scope="col" class="py-2.5 px-3 font-semibold">Substituição</th>
+                  <th scope="col" class="py-2.5 px-3 font-semibold text-right">Ação</th>
                 </tr>
               </thead>
               <tbody id="entitiesTableBody" class="divide-y divide-slate-100">
@@ -454,7 +591,7 @@
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
       </div>
     </div>
@@ -464,7 +601,7 @@
   <footer class="bg-white border-t border-slate-200 mt-6">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
       <span id="footerLeftText"><strong class="text-[var(--brand-primary)]">Anonimizador LGPD</strong> — Ferramenta aberta (Licença MIT) criada por um servidor público da UFOP</span>
-      <span>Conformidade LGPD (Lei nº 13.709/2018) e LAI (Lei nº 12.527/2011) • Processamento 100% local</span>
+      <span>Conformidade LGPD (Lei nº 13.709/2018), LAI (Lei nº 12.527/2011) e eMAG • Processamento 100% local</span>
     </div>
   </footer>
 
@@ -473,11 +610,11 @@
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
-          <i data-lucide="scale" class="w-5 h-5 text-[var(--brand-primary)]"></i>
+          <i data-lucide="scale" aria-hidden="true" class="w-5 h-5 text-[var(--brand-primary)]"></i>
           <h3 id="legalModalTitle" class="text-base font-bold text-slate-900">Fundamentação na LGPD (Lei nº 13.709/2018)</h3>
         </div>
         <button id="btnCloseLegalModal" aria-label="Fechar janela de fundamentação legal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition">
-          <i data-lucide="x" class="w-5 h-5"></i>
+          <i data-lucide="x" aria-hidden="true" class="w-5 h-5"></i>
         </button>
       </div>
       <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
@@ -517,11 +654,11 @@
     <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2">
-          <i data-lucide="lock" class="w-5 h-5 text-amber-600"></i>
+          <i data-lucide="lock" aria-hidden="true" class="w-5 h-5 text-amber-600"></i>
           <h3 id="pseudoExportTitle" class="text-sm font-bold text-slate-900">Exportar Chave De-Para (Pseudonimização)</h3>
         </div>
         <button id="btnClosePseudoExport" aria-label="Fechar janela de exportação" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition">
-          <i data-lucide="x" class="w-4 h-4"></i>
+          <i data-lucide="x" aria-hidden="true" class="w-4 h-4"></i>
         </button>
       </div>
       <div class="p-5 space-y-3 text-xs text-slate-700">
@@ -530,7 +667,7 @@
           <strong>Atenção (LGPD Art. 13, § 4º):</strong> O arquivo JSON aberto contém os dados originais em texto claro e não deve ser anexado ao processo público nem enviado por canais abertos.
         </div>
         <div>
-          <label class="block font-semibold text-slate-800 mb-1">Senha de Criptografia (PBKDF2 + AES-GCM)</label>
+          <label for="pseudoPassphraseInput" class="block font-semibold text-slate-800 mb-1">Senha de Criptografia (PBKDF2 + AES-GCM)</label>
           <input id="pseudoPassphraseInput" type="password" placeholder="Digite uma senha forte (mín. 6 caracteres)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] outline-none" />
         </div>
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
@@ -538,7 +675,7 @@
             Baixar JSON Aberto
           </button>
           <button id="btnDownloadEncryptedPseudo" type="button" style="background-color: var(--brand-primary);" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold hover:opacity-90 text-white transition">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <i data-lucide="shield-check" aria-hidden="true" class="w-3.5 h-3.5"></i>
             Baixar Criptografado (.enc.json)
           </button>
         </div>
@@ -551,39 +688,39 @@
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2">
-          <i data-lucide="rotate-ccw" class="w-5 h-5 text-[var(--brand-primary)]"></i>
+          <i data-lucide="rotate-ccw" aria-hidden="true" class="w-5 h-5 text-[var(--brand-primary)]"></i>
           <h3 id="restoreModalTitle" class="text-sm font-bold text-slate-900">Restaurar Texto Pseudonimizado (Local)</h3>
         </div>
         <button id="btnCloseRestoreModal" aria-label="Fechar janela de restauração" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition">
-          <i data-lucide="x" class="w-4 h-4"></i>
+          <i data-lucide="x" aria-hidden="true" class="w-4 h-4"></i>
         </button>
       </div>
       <div class="p-5 overflow-y-auto space-y-3 text-xs text-slate-700">
         <p>Carregue o arquivo de chave (<code class="bg-slate-100 px-1 rounded">.enc.json</code> ou <code class="bg-slate-100 px-1 rounded">.json</code>) e cole o texto com tokens <code class="bg-slate-100 px-1 rounded">[PSEUDO_...]</code> para restaurar os valores originais localmente.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-semibold text-slate-800 mb-1">Arquivo de Chave (.enc.json / .json)</label>
+            <label for="restoreKeyFile" class="block font-semibold text-slate-800 mb-1">Arquivo de Chave (.enc.json / .json)</label>
             <input id="restoreKeyFile" type="file" accept=".json" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-200" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-800 mb-1">Senha (se criptografado)</label>
+            <label for="restorePassphraseInput" class="block font-semibold text-slate-800 mb-1">Senha (se criptografado)</label>
             <input id="restorePassphraseInput" type="password" placeholder="Senha da chave .enc.json" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:ring-2 focus:ring-[var(--brand-primary)] outline-none" />
           </div>
         </div>
         <div>
-          <label class="block font-semibold text-slate-800 mb-1">Texto Pseudonimizado</label>
+          <label for="restoreSourceInput" class="block font-semibold text-slate-800 mb-1">Texto Pseudonimizado</label>
           <textarea id="restoreSourceInput" rows="5" placeholder="Cole aqui o texto contendo [PSEUDO_CPF_001], [PSEUDO_NOME_001], etc." class="w-full rounded-lg border border-slate-300 p-2.5 text-xs focus:ring-2 focus:ring-[var(--brand-primary)] outline-none"></textarea>
         </div>
         <div class="flex items-center justify-between gap-2">
           <button id="btnRunRestore" type="button" style="background-color: var(--brand-primary);" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold hover:opacity-90 text-white transition">
-            <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+            <i data-lucide="unlock" aria-hidden="true" class="w-3.5 h-3.5"></i>
             Restaurar Dados Originais
           </button>
           <button id="btnCopyRestored" type="button" class="px-3 py-2 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
             Copiar Restaurado
           </button>
         </div>
-        <div id="restoreResultBox" class="hidden rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-xs whitespace-pre-wrap max-h-44 overflow-y-auto text-slate-800"></div>
+        <div id="restoreResultBox" aria-live="polite" class="hidden rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-xs whitespace-pre-wrap max-h-44 overflow-y-auto text-slate-800"></div>
       </div>
     </div>
   </div>
@@ -593,25 +730,25 @@
     <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
         <div class="flex items-center gap-2">
-          <i data-lucide="highlighter" class="w-5 h-5 text-[var(--brand-primary)]"></i>
+          <i data-lucide="highlighter" aria-hidden="true" class="w-5 h-5 text-[var(--brand-primary)]"></i>
           <div>
             <h3 id="pdfRedactorTitle" class="text-sm font-bold text-slate-900">Tarjamento Manual Visual no PDF</h3>
             <p class="text-[11px] text-slate-500">Clique e arraste sobre qualquer área da página (inclusive imagens ou assinaturas) para aplicar tarja preta irreversível.</p>
           </div>
         </div>
         <button id="btnClosePdfRedactor" type="button" aria-label="Fechar editor visual de tarjas no PDF" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200 transition">
-          <i data-lucide="x" class="w-4 h-4"></i>
+          <i data-lucide="x" aria-hidden="true" class="w-4 h-4"></i>
         </button>
       </div>
 
       <div class="px-5 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2">
           <button id="btnPdfPrevPage" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 font-medium text-slate-700 transition">Anterior</button>
-          <span id="pdfPageIndicator" class="font-semibold text-slate-800">Página 1 de 1</span>
+          <span id="pdfPageIndicator" aria-live="polite" class="font-semibold text-slate-800">Página 1 de 1</span>
           <button id="btnPdfNextPage" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 font-medium text-slate-700 transition">Próxima</button>
         </div>
         <div class="flex items-center gap-2">
-          <span id="pdfBoxCountBadge" class="text-slate-500">0 tarjas manuais nesta página</span>
+          <span id="pdfBoxCountBadge" aria-live="polite" class="text-slate-500">0 tarjas manuais nesta página</span>
           <button id="btnPdfUndoBox" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 font-medium text-slate-700 transition">Desfazer última</button>
           <button id="btnPdfClearPageBoxes" type="button" class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-medium transition">Limpar página</button>
         </div>
@@ -619,7 +756,7 @@
 
       <div class="flex-1 overflow-auto bg-slate-200/80 p-4 flex justify-center items-start">
         <div class="relative inline-block shadow-lg bg-white">
-          <canvas id="pdfEditorCanvas" class="block max-w-full h-auto cursor-crosshair touch-none"></canvas>
+          <canvas id="pdfEditorCanvas" role="img" aria-label="Visualização da página do PDF para desenho de tarjas manuais" class="block max-w-full h-auto cursor-crosshair touch-none"></canvas>
         </div>
       </div>
 
@@ -632,7 +769,7 @@
 
   <!-- Toast Notification -->
   <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg border border-slate-700">
-    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <i data-lucide="check-circle-2" aria-hidden="true" class="w-4 h-4 text-emerald-400"></i>
     <span id="toastMsg">Ação concluída</span>
   </div>
 
@@ -729,14 +866,22 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
     ];
 
     // =========================================================================
-    // 3. STATE
+    // 3. STATE & ACCESSIBILITY PREFERENCES
     // =========================================================================
     const savedUfopPref = (() => {
       try { return localStorage.getItem('anonimizador_lgpd_ufop_profile') === 'true'; } catch (e) { return false; }
     })();
+    const savedHighContrast = (() => {
+      try { return localStorage.getItem('anonimizador_lgpd_high_contrast') === 'true'; } catch (e) { return false; }
+    })();
+    const savedFontScale = (() => {
+      try { return parseInt(localStorage.getItem('anonimizador_lgpd_font_scale') || '100', 10); } catch (e) { return 100; }
+    })();
 
     const state = {
       isUfop: savedUfopPref,
+      highContrast: savedHighContrast,
+      fontScale: isNaN(savedFontScale) ? 100 : Math.min(130, Math.max(85, savedFontScale)),
       text: savedUfopPref ? SAMPLES_UFOP.judicial : SAMPLES_GENERIC.judicial,
       mode: 'tags', // 'tags' | 'tarja' | 'partial' | 'pseudo'
       tab: 'split', // 'split' | 'input' | 'review' | 'output'
@@ -1091,8 +1236,21 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
     }
 
     // =========================================================================
-    // 6. INSTITUTIONAL PROFILE SWITCHING (NEUTRAL VS UFOP)
+    // 6. ACCESSIBILITY & INSTITUTIONAL PROFILE SWITCHING
     // =========================================================================
+    function applyAccessibilityPrefs() {
+      document.documentElement.style.setProperty('--font-scale', state.fontScale + '%');
+      document.body.classList.toggle('high-contrast', state.highContrast);
+      const hcBtn = document.getElementById('btnHighContrast');
+      if (hcBtn) {
+        hcBtn.setAttribute('aria-pressed', state.highContrast ? 'true' : 'false');
+      }
+      try {
+        localStorage.setItem('anonimizador_lgpd_high_contrast', state.highContrast ? 'true' : 'false');
+        localStorage.setItem('anonimizador_lgpd_font_scale', String(state.fontScale));
+      } catch (e) {}
+    }
+
     function applyInstitutionalProfile(isUfop, swapDefaults = false) {
       state.isUfop = isUfop;
       try {
@@ -1126,7 +1284,9 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         footerLeft.innerHTML = '<strong class="text-[var(--brand-primary)]">UFOP</strong> • Universidade Federal de Ouro Preto — Ferramenta aberta (Licença MIT) criada por um servidor público da UFOP';
         lblSample1.textContent = 'Exemplo SEI-UFOP (PROGEP / SIASS)';
         lblSample2.textContent = 'Exemplo SEI-UFOP (Discente / PRACE)';
-        customTermsInput.placeholder = 'Ex: Fulano Fictício Exemplo\nSIAPE 0000000\nMatrícula 21.2.9999';
+        customTermsInput.placeholder = 'Ex: Fulano Fictício Exemplo
+SIAPE 0000000
+Matrícula 21.2.9999';
       } else {
         ufopLogo.classList.add('hidden');
         ufopLogo.classList.remove('flex');
@@ -1137,7 +1297,9 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         footerLeft.innerHTML = '<strong class="text-[var(--brand-primary)]">Anonimizador LGPD</strong> — Ferramenta aberta (Licença MIT) criada por um servidor público da UFOP';
         lblSample1.textContent = 'Exemplo Processo Administrativo (Saúde)';
         lblSample2.textContent = 'Exemplo Parecer Social / Sigiloso';
-        customTermsInput.placeholder = 'Ex: Fulano Fictício Exemplo\nSIAPE 0000000\nProtocolo 12345';
+        customTermsInput.placeholder = 'Ex: Fulano Fictício Exemplo
+SIAPE 0000000
+Protocolo 12345';
       }
 
       if (swapDefaults) {
@@ -1378,7 +1540,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
             <td class="py-2 px-3 font-mono-code text-slate-800 max-w-[180px] truncate" title="${escapeHtml(m.raw)}">${escapeHtml(m.raw)}</td>
             <td class="py-2 px-3 font-mono-code text-emerald-700 font-medium">${m.ignored ? '<span class="text-slate-400 italic">Mantido</span>' : escapeHtml(m.replacement)}</td>
             <td class="py-2 px-3 text-right">
-              <button type="button" data-table-key="${escapeHtml(m.key)}" class="text-xs font-medium ${m.ignored ? 'text-[var(--brand-primary)]' : 'text-slate-500 hover:text-rose-600'} hover:underline">
+              <button type="button" data-table-key="${escapeHtml(m.key)}" aria-label="${m.ignored ? 'Reativar' : 'Ignorar'} ${escapeHtml(m.tagPrefix)} ${escapeHtml(m.raw)}" class="text-xs font-medium ${m.ignored ? 'text-[var(--brand-primary)]' : 'text-slate-500 hover:text-rose-600'} hover:underline">
                 ${m.ignored ? 'Reativar' : 'Ignorar'}
               </button>
             </td>
@@ -1403,13 +1565,14 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
     }
 
     // =========================================================================
-    // 8. TABS, TOASTS & DOWNLOADS
+    // 8. TABS, MODALS, TOASTS & DOWNLOADS
     // =========================================================================
     function setTab(tab) {
       state.tab = tab;
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const active = btn.dataset.tab === tab;
         btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.setAttribute('tabindex', active ? '0' : '-1');
         btn.className = active
           ? 'tab-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition'
           : 'tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
@@ -1441,6 +1604,24 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       }
     }
 
+    let lastFocusedBeforeModal = null;
+    function openAccessibleModal(modalEl, initialFocusEl = null) {
+      lastFocusedBeforeModal = document.activeElement;
+      modalEl.classList.remove('hidden');
+      modalEl.classList.add('flex');
+      const target = initialFocusEl || modalEl.querySelector('button, input, textarea, [tabindex]');
+      if (target) setTimeout(() => target.focus(), 20);
+    }
+
+    function closeAccessibleModal(modalEl) {
+      if (!modalEl || modalEl.classList.contains('hidden')) return;
+      modalEl.classList.add('hidden');
+      modalEl.classList.remove('flex');
+      if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+        lastFocusedBeforeModal.focus();
+      }
+    }
+
     let toastTimer = null;
     function showToast(msg) {
       const toast = document.getElementById('toast');
@@ -1455,7 +1636,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
     }
 
     function downloadFile(filename, content, mimeType = 'text/plain;charset=utf-8') {
-      const payload = mimeType.startsWith('text/plain') ? '\uFEFF' + content : content;
+      const payload = mimeType.startsWith('text/plain') ? '﻿' + content : content;
       const blob = new Blob([payload], { type: mimeType });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1487,6 +1668,8 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
     // 9. EVENT LISTENERS & INIT
     // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
+      applyAccessibilityPrefs();
+
       const ufopImg = document.getElementById('ufopLogoImg');
       const ufopFallback = document.getElementById('ufopLogoFallback');
       if (ufopImg && ufopFallback) {
@@ -1496,6 +1679,37 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         });
       }
       if (window.lucide) window.lucide.createIcons();
+
+      // Accessibility Controls (eMAG)
+      document.getElementById('btnHighContrast').addEventListener('click', () => {
+        state.highContrast = !state.highContrast;
+        applyAccessibilityPrefs();
+        showToast(state.highContrast ? 'Modo Alto Contraste ativado.' : 'Modo Alto Contraste desativado.');
+      });
+      document.getElementById('btnFontIncrease').addEventListener('click', () => {
+        state.fontScale = Math.min(130, state.fontScale + 10);
+        applyAccessibilityPrefs();
+        showToast(`Tamanho da fonte: ${state.fontScale}%`);
+      });
+      document.getElementById('btnFontDecrease').addEventListener('click', () => {
+        state.fontScale = Math.max(85, state.fontScale - 10);
+        applyAccessibilityPrefs();
+        showToast(`Tamanho da fonte: ${state.fontScale}%`);
+      });
+      document.getElementById('btnFontReset').addEventListener('click', () => {
+        state.fontScale = 100;
+        applyAccessibilityPrefs();
+        showToast('Tamanho da fonte restaurado (100%).');
+      });
+
+      // Keyboard shortcut Alt+1 to jump to main content (eMAG)
+      document.addEventListener('keydown', (e) => {
+        if (e.altKey && e.key === '1') {
+          e.preventDefault();
+          const mainEl = document.getElementById('mainContent');
+          if (mainEl) mainEl.focus();
+        }
+      });
 
       const ufopToggle = document.getElementById('ufopModeToggle');
       ufopToggle.checked = state.isUfop;
@@ -1541,12 +1755,26 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         });
       });
 
-      document.querySelectorAll('.tab-btn').forEach(btn => {
+      const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+      tabBtns.forEach((btn, idx) => {
         btn.addEventListener('click', () => setTab(btn.dataset.tab));
+        btn.addEventListener('keydown', (e) => {
+          let nextIdx = null;
+          if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabBtns.length;
+          else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabBtns.length) % tabBtns.length;
+          else if (e.key === 'Home') nextIdx = 0;
+          else if (e.key === 'End') nextIdx = tabBtns.length - 1;
+          if (nextIdx !== null) {
+            e.preventDefault();
+            setTab(tabBtns[nextIdx].dataset.tab);
+            tabBtns[nextIdx].focus();
+          }
+        });
       });
 
-      document.getElementById('btnTogglePreviewMode').addEventListener('click', () => {
+      document.getElementById('btnTogglePreviewMode').addEventListener('click', (e) => {
         state.highlightOutput = !state.highlightOutput;
+        e.currentTarget.setAttribute('aria-pressed', state.highlightOutput ? 'true' : 'false');
         renderOutputHtml(state.text, state.matches);
       });
 
@@ -2070,21 +2298,17 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
           showToast('Nenhum item pseudonimizado disponível.');
           return;
         }
-        document.getElementById('pseudoPassphraseInput').value = '';
-        pseudoModal.classList.remove('hidden');
-        pseudoModal.classList.add('flex');
+        const passInput = document.getElementById('pseudoPassphraseInput');
+        passInput.value = '';
+        openAccessibleModal(pseudoModal, passInput);
       });
 
-      document.getElementById('btnClosePseudoExport').addEventListener('click', () => {
-        pseudoModal.classList.add('hidden');
-        pseudoModal.classList.remove('flex');
-      });
+      document.getElementById('btnClosePseudoExport').addEventListener('click', () => closeAccessibleModal(pseudoModal));
 
       document.getElementById('btnDownloadPlainPseudo').addEventListener('click', () => {
         const dateStr = new Date().toISOString().slice(0, 10);
         downloadFile(`chave_pseudonimizacao_sigilosa_${dateStr}.json`, JSON.stringify(state.pseudoMap, null, 2), 'application/json;charset=utf-8');
-        pseudoModal.classList.add('hidden');
-        pseudoModal.classList.remove('flex');
+        closeAccessibleModal(pseudoModal);
         showToast('Chave De-Para aberta baixada. Armazene em local restrito!');
       });
 
@@ -2102,8 +2326,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
           const encrypted = await encryptPseudoMap(state.pseudoMap, pass);
           const dateStr = new Date().toISOString().slice(0, 10);
           downloadFile(`chave_pseudonimizacao_${dateStr}.enc.json`, JSON.stringify(encrypted, null, 2), 'application/json;charset=utf-8');
-          pseudoModal.classList.add('hidden');
-          pseudoModal.classList.remove('flex');
+          closeAccessibleModal(pseudoModal);
           showToast('Chave criptografada (.enc.json) baixada com segurança!');
         } catch (err) {
           showToast('Erro ao criptografar chave De-Para.');
@@ -2115,13 +2338,9 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       let loadedRestoreKeyObj = null;
 
       document.getElementById('btnOpenRestoreModal').addEventListener('click', () => {
-        restoreModal.classList.remove('hidden');
-        restoreModal.classList.add('flex');
+        openAccessibleModal(restoreModal, document.getElementById('restoreKeyFile'));
       });
-      document.getElementById('btnCloseRestoreModal').addEventListener('click', () => {
-        restoreModal.classList.add('hidden');
-        restoreModal.classList.remove('flex');
-      });
+      document.getElementById('btnCloseRestoreModal').addEventListener('click', () => closeAccessibleModal(restoreModal));
 
       document.getElementById('restoreKeyFile').addEventListener('change', (e) => {
         const f = e.target.files[0];
@@ -2203,18 +2422,11 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       // Legal Modal
       const modal = document.getElementById('legalModal');
       document.getElementById('btnOpenLegalModal').addEventListener('click', () => {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
+        openAccessibleModal(modal, document.getElementById('btnCloseLegalModal'));
       });
-      document.getElementById('btnCloseLegalModal').addEventListener('click', () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      });
+      document.getElementById('btnCloseLegalModal').addEventListener('click', () => closeAccessibleModal(modal));
       modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
-          modal.classList.add('hidden');
-          modal.classList.remove('flex');
-        }
+        if (e.target === modal) closeAccessibleModal(modal);
       });
 
       function updatePdfRedactorBtn() {
@@ -2364,8 +2576,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         }
         window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         pdfEditorDoc = await window.pdfjsLib.getDocument({ data: new Uint8Array(state.pdfBytes.slice(0)) }).promise;
-        pdfRedactorModal.classList.remove('hidden');
-        pdfRedactorModal.classList.add('flex');
+        openAccessibleModal(pdfRedactorModal, document.getElementById('btnClosePdfRedactor'));
         await renderPdfEditorPage(1);
       });
 
@@ -2386,25 +2597,16 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         state.manualPdfBoxes[pdfEditorPage] = [];
         redrawPdfEditorOverlay();
       });
-      function closePdfRedactor() {
-        pdfRedactorModal.classList.add('hidden');
-        pdfRedactorModal.classList.remove('flex');
-      }
-      document.getElementById('btnClosePdfRedactor').addEventListener('click', closePdfRedactor);
+      document.getElementById('btnClosePdfRedactor').addEventListener('click', () => closeAccessibleModal(pdfRedactorModal));
       document.getElementById('btnDonePdfRedactor').addEventListener('click', () => {
-        closePdfRedactor();
+        closeAccessibleModal(pdfRedactorModal);
         showToast('Tarjas manuais no PDF salvas para exportação.');
       });
 
       // Global Escape key handler for accessible modals
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          [modal, pseudoModal, restoreModal, pdfRedactorModal].forEach(mEl => {
-            if (mEl && !mEl.classList.contains('hidden')) {
-              mEl.classList.add('hidden');
-              mEl.classList.remove('flex');
-            }
-          });
+          [modal, pseudoModal, restoreModal, pdfRedactorModal].forEach(mEl => closeAccessibleModal(mEl));
         }
       });
     });

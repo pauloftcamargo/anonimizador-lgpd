@@ -283,9 +283,9 @@
       </div>
 
       <div class="flex items-center gap-2.5 flex-wrap">
-        <label for="ufopModeToggle" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-black/25 hover:bg-black/35 text-white border border-white/25 cursor-pointer select-none transition" title="Ative para habilitar brasão, regras de matrícula discente (AA.S.NNNN) e padrões do SEI-UFOP">
+        <label for="ufopModeToggle" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-black/25 hover:bg-black/35 text-white border border-white/25 cursor-pointer select-none transition" title="Ative para habilitar brasão, regras de matrícula discente (AA.S.NNNN) e padrões adaptados à UFOP">
           <input id="ufopModeToggle" type="checkbox" class="rounded border-white/40 text-amber-500 focus:ring-offset-0 focus:ring-white cursor-pointer" />
-          <span>Perfil Institucional UFOP</span>
+          <span>Perfil adaptado à UFOP</span>
         </label>
 
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-950/60 text-emerald-200 border border-emerald-400/40" title="Nenhum arquivo ou texto é enviado para servidores externos">
@@ -304,14 +304,95 @@
   <!-- Main Container -->
   <main id="mainContent" tabindex="-1" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
 
-    <!-- Collaborative Purpose Banner -->
-    <section aria-label="Sobre esta iniciativa" class="bg-white rounded-xl border border-slate-200/90 shadow-sm px-4 py-3 flex items-start gap-3">
-      <div style="background-color: var(--brand-soft-bg); color: var(--brand-primary); border-color: var(--brand-soft-border);" class="p-2 rounded-lg border shrink-0 mt-0.5" aria-hidden="true">
-        <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+    <!-- Collaborative Purpose Banner + Usage Guide & Flowchart -->
+    <section aria-label="Sobre esta iniciativa e como utilizar" class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-4 space-y-4">
+      <div class="flex items-start gap-3">
+        <div style="background-color: var(--brand-soft-bg); color: var(--brand-primary); border-color: var(--brand-soft-border);" class="p-2 rounded-lg border shrink-0 mt-0.5" aria-hidden="true">
+          <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+        </div>
+        <div class="space-y-1.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+          <p>
+            <strong class="text-slate-800">Feita para ajudar na rotina:</strong> Esta ferramenta nasceu da prática diária de um servidor público da <strong class="text-slate-800">UFOP</strong> com o objetivo simples de poupar tempo e dar mais segurança a quem precisa tarjar ou anonimizar documentos no dia a dia. Por ser um projeto <em>open source</em> (código aberto sob <strong class="text-slate-800">Licença MIT</strong>), qualquer pessoa ou órgão público pode utilizá-la livremente, estudar como funciona, adaptá-la à realidade da sua equipe ou propor melhorias.
+          </p>
+          <p>
+            <strong class="text-slate-800">Como utilizar:</strong> Todo o processamento acontece <strong>100% no seu navegador</strong>, sem envio de dados para servidores externos. Basta inserir o texto ou abrir um arquivo (<code>.pdf</code>, <code>.txt</code>, <code>.md</code> ou <code>.csv</code>), escolher a técnica de tratamento desejada (tags semânticas, tarja preta, mascaramento parcial ou pseudonimização com chave criptografada), revisar os destaques ou aplicar tarjas manuais e exportar o documento final com o relatório de conformidade LGPD/CGU.
+          </p>
+        </div>
       </div>
-      <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
-        <strong class="text-slate-800">Feita para ajudar na rotina:</strong> Esta ferramenta nasceu da prática diária de um servidor público da <strong class="text-slate-800">UFOP</strong> com o objetivo simples de poupar tempo e dar mais segurança a quem precisa tarjar ou anonimizar documentos no dia a dia. Por ser um projeto <em>open source</em> (código aberto sob <strong class="text-slate-800">Licença MIT</strong>), qualquer pessoa ou órgão público pode utilizá-la livremente, estudar como funciona, adaptá-la à realidade da sua equipe ou propor melhorias.
-      </p>
+
+      <!-- Visual Flowchart (Organograma Passo a Passo) -->
+      <div class="pt-3 border-t border-slate-100">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="git-commit-horizontal" aria-hidden="true" class="w-3.5 h-3.5 text-[var(--brand-primary)]"></i>
+            Fluxo de Trabalho (Passo a Passo)
+          </span>
+          <span class="text-[11px] text-slate-400 hidden sm:inline">Processamento local em 4 etapas</span>
+        </div>
+
+        <ol aria-label="Organograma passo a passo de utilização" class="grid grid-cols-1 md:grid-cols-4 gap-2.5 items-stretch">
+          <!-- Step 1 -->
+          <li class="relative flex items-stretch">
+            <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
+                  <span class="text-xs font-bold text-slate-800">Inserir Documento</span>
+                </div>
+                <p class="text-[11px] text-slate-600 leading-snug">Cole o texto na área original ou clique em <strong>Abrir Arquivo</strong> (<code>.pdf</code>, <code>.txt</code>, <code>.md</code>, <code>.csv</code>).</p>
+              </div>
+            </div>
+            <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </li>
+
+          <!-- Step 2 -->
+          <li class="relative flex items-stretch">
+            <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
+                  <span class="text-xs font-bold text-slate-800">Configurar Tratamento</span>
+                </div>
+                <p class="text-[11px] text-slate-600 leading-snug">Escolha entre <strong>Tags</strong>, <strong>Tarja Preta</strong>, <strong>Parcial</strong> ou <strong>Pseudônimos</strong> e ajuste os filtros laterais.</p>
+              </div>
+            </div>
+            <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </li>
+
+          <!-- Step 3 -->
+          <li class="relative flex items-stretch">
+            <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
+                  <span class="text-xs font-bold text-slate-800">Revisar e Tarjar</span>
+                </div>
+                <p class="text-[11px] text-slate-600 leading-snug">Clique nos termos para ignorar/reativar, selecione trechos ou use <strong>Tarjar PDF Visualmente</strong>.</p>
+              </div>
+            </div>
+            <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </li>
+
+          <!-- Step 4 -->
+          <li class="flex items-stretch">
+            <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">4</span>
+                  <span class="text-xs font-bold text-slate-800">Exportar com Segurança</span>
+                </div>
+                <p class="text-[11px] text-slate-600 leading-snug">Copie o texto ou baixe em <strong>.PDF</strong>, <strong>.TXT</strong> e o <strong>Relatório LGPD</strong> de auditoria.</p>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </div>
     </section>
 
     <!-- Quick Action Bar & Samples -->
@@ -446,9 +527,7 @@
             <button id="btnToggleAllCats" type="button" class="text-xs text-[var(--brand-primary)] hover:underline font-medium">Alternar todas</button>
           </div>
 
-          <div id="categoriesContainer" role="group" aria-label="Categorias de dados monitoradas" class="space-y-1.5 max-h-64 overflow-y-auto pr-1">
-            <!-- Populated by JS -->
-          </div>
+          <div id="categoriesContainer" role="group" aria-label="Categorias de dados monitoradas" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
         </div>
 
         <!-- Custom Terms & Whitelist -->
@@ -511,7 +590,6 @@
           <!-- Panels Container -->
           <div id="panelsGrid" class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
 
-            <!-- Input Textarea Panel -->
             <div id="panelInput" role="tabpanel" aria-labelledby="tab-input" class="p-4 flex flex-col">
               <div class="flex items-center justify-between mb-2">
                 <label for="sourceText" class="text-xs font-bold uppercase tracking-wider text-slate-600">1. Texto do Documento (Original)</label>
@@ -520,7 +598,6 @@
               <textarea id="sourceText" rows="16" placeholder="Cole aqui a petição, despacho, parecer, termo de depoimento ou peça do processo administrativo..." class="w-full flex-1 rounded-lg border border-slate-300 p-3 text-xs sm:text-sm leading-relaxed text-slate-800 focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] outline-none resize-y min-h-[340px]"></textarea>
             </div>
 
-            <!-- Review Highlights Panel -->
             <div id="panelReview" role="tabpanel" aria-labelledby="tab-review" class="p-4 flex-col hidden">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <div class="flex flex-wrap items-center gap-2">
@@ -539,7 +616,6 @@
               <div id="reviewContainer" aria-label="Área de revisão interativa de dados detectados" class="flex-1 rounded-lg border border-slate-200 bg-slate-50/50 p-3.5 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap overflow-y-auto max-h-[460px] min-h-[340px]"></div>
             </div>
 
-            <!-- Output Panel -->
             <div id="panelOutput" role="tabpanel" aria-labelledby="tab-output" class="p-4 flex flex-col">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">2. Versão Anonimizada</span>
@@ -581,9 +657,7 @@
                   <th scope="col" class="py-2.5 px-3 font-semibold text-right">Ação</th>
                 </tr>
               </thead>
-              <tbody id="entitiesTableBody" class="divide-y divide-slate-100">
-                <!-- Populated by JS -->
-              </tbody>
+              <tbody id="entitiesTableBody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </section>
@@ -592,7 +666,7 @@
     </div>
   </main>
 
-  <!-- Footer -->
+  <!-- Footer (Uniform across both modes) -->
   <footer class="bg-white border-t border-slate-200 mt-6">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
       <span id="footerLeftText"><strong class="text-[var(--brand-primary)]">Anonimizador LGPD</strong> — Ferramenta aberta (Licença MIT) criada por um servidor público da UFOP</span>
@@ -1068,7 +1142,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       // 8b. Matrícula / SIAPE / PIS / CNH
       addMatches(/\b(?:matrícula\s+SIAPE|SIAPE|matrícula|PIS\/PASEP|PIS|CNH)\s*(?:n[º°]?|:)?\s*([\d.\/-]{5,18})\b/gi, 'matricula', 'personal', 'Art. 5º, I (Dado Pessoal)', 'MATRICULA', 1);
 
-      // 8c. Matrícula Discente UFOP (Somente quando Perfil UFOP ativo)
+      // 8c. Matrícula Discente UFOP (Somente quando Perfil adaptado à UFOP ativo)
       if (state.isUfop) {
         addMatches(/\b(?:matrícula\s*(?:n[º°]?|:)?\s*)?(\d{2}\.[12]\.\d{4})\b/gi, 'matricula_discente', 'personal', 'Art. 5º, I (Matrícula Discente)', 'MATRICULA_UFOP', 1);
       }
@@ -1255,7 +1329,6 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       const headerBadge = document.getElementById('headerBadge');
       const headerSubtitle = document.getElementById('headerSubtitle');
       const pageTitle = document.getElementById('pageTitle');
-      const footerLeft = document.getElementById('footerLeftText');
       const lblSample1 = document.getElementById('lblSample1');
       const lblSample2 = document.getElementById('lblSample2');
       const customTermsInput = document.getElementById('customTermsInput');
@@ -1269,12 +1342,11 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         genericLogo.classList.add('hidden');
         ufopLogo.classList.remove('hidden');
         ufopLogo.classList.add('flex');
-        headerBadge.textContent = 'UFOP • SEI';
+        headerBadge.textContent = 'UFOP';
         headerSubtitle.textContent = 'Universidade Federal de Ouro Preto • Processos sigilosos e restritos (Lei nº 13.709/2018)';
-        pageTitle.textContent = 'Anonimizador LGPD — SEI-UFOP';
-        footerLeft.innerHTML = '<strong class="text-[var(--brand-primary)]">UFOP</strong> • Universidade Federal de Ouro Preto — Ferramenta aberta (Licença MIT) criada por um servidor público da UFOP';
-        lblSample1.textContent = 'Exemplo SEI-UFOP (PROGEP / SIASS)';
-        lblSample2.textContent = 'Exemplo SEI-UFOP (Discente / PRACE)';
+        pageTitle.textContent = 'Anonimizador LGPD — UFOP';
+        lblSample1.textContent = 'Exemplo UFOP (PROGEP / SIASS)';
+        lblSample2.textContent = 'Exemplo UFOP (Discente / PRACE)';
         customTermsInput.placeholder = 'Ex: Fulano Fictício Exemplo\nSIAPE 0000000\nMatrícula 21.2.9999';
       } else {
         ufopLogo.classList.add('hidden');
@@ -1283,7 +1355,6 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         headerBadge.textContent = 'LGPD • LAI • CGU';
         headerSubtitle.textContent = 'Tratamento de dados pessoais e sensíveis em processos administrativos e judiciais (Lei nº 13.709/2018)';
         pageTitle.textContent = 'Anonimizador LGPD — Tratamento de Documentos e Processos';
-        footerLeft.innerHTML = '<strong class="text-[var(--brand-primary)]">Anonimizador LGPD</strong> — Ferramenta aberta (Licença MIT) criada por um servidor público da UFOP';
         lblSample1.textContent = 'Exemplo Processo Administrativo (Saúde)';
         lblSample2.textContent = 'Exemplo Parecer Social / Sigiloso';
         customTermsInput.placeholder = 'Ex: Fulano Fictício Exemplo\nSIAPE 0000000\nProtocolo 12345';
@@ -1689,7 +1760,6 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         showToast('Tamanho da fonte restaurado (100%).');
       });
 
-      // Keyboard shortcut Alt+1 to jump to main content (eMAG)
       document.addEventListener('keydown', (e) => {
         if (e.altKey && e.key === '1') {
           e.preventDefault();
@@ -1710,8 +1780,8 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       ufopToggle.addEventListener('change', (e) => {
         applyInstitutionalProfile(e.target.checked, true);
         showToast(e.target.checked
-          ? 'Perfil Institucional UFOP ativado (regras SEI-UFOP habilitadas).'
-          : 'Perfil Neutro ativado (identidade institucional removida).');
+          ? 'Perfil adaptado à UFOP ativado.'
+          : 'Perfil Neutro ativado.');
       });
 
       let inputDebounce = null;
@@ -1922,7 +1992,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
           return;
         }
         const dateStr = new Date().toISOString().slice(0, 10);
-        const prefix = state.isUfop ? 'processo_sei_ufop_anonimizado' : 'documento_anonimizado';
+        const prefix = state.isUfop ? 'processo_ufop_anonimizado' : 'documento_anonimizado';
         downloadFile(`${prefix}_${dateStr}.txt`, out);
         showToast('Arquivo .TXT baixado.');
       });
@@ -1941,7 +2011,6 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         const dateStr = new Date().toISOString().slice(0, 10);
         const activeMatches = state.matches.filter(m => !m.ignored);
 
-        // MODO 1: Preserva o layout original do PDF carregado
         if (state.pdfBytes && window.pdfjsLib) {
           try {
             showToast('Gerando PDF com formatação original e tarjas irreversíveis...');
@@ -2060,7 +2129,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
               outDoc.addImage(imgData, 'JPEG', 0, 0, pageWmm, pageHmm);
             }
 
-            const defaultBase = state.isUfop ? 'processo_sei_ufop' : 'documento';
+            const defaultBase = state.isUfop ? 'processo_ufop' : 'documento';
             const baseName = state.pdfFileName || defaultBase;
             outDoc.save(`${baseName}_anonimizado_${dateStr}.pdf`);
             showToast('PDF anonimizado gerado com formatação original preservada!');
@@ -2070,7 +2139,6 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
           }
         }
 
-        // MODO 2: Texto digitado/colado -> PDF A4
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
         const pageWidth = doc.internal.pageSize.getWidth();
         const pageHeight = doc.internal.pageSize.getHeight();
@@ -2188,7 +2256,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
           doc.text(`${pdfFooterLabel} - Pagina ${i} de ${totalPages}`, margin, pageHeight - 8);
         }
 
-        const outPrefix = state.isUfop ? 'processo_sei_ufop_anonimizado' : 'documento_anonimizado';
+        const outPrefix = state.isUfop ? 'processo_ufop_anonimizado' : 'documento_anonimizado';
         doc.save(`${outPrefix}_${dateStr}.pdf`);
         showToast('Arquivo .PDF gerado localmente com tarjas e formatação!');
       });
@@ -2202,9 +2270,9 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         const hasSensitive = active.some(m => m.group === 'sensitive');
         const report = {
           titulo: state.isUfop
-            ? 'Relatório de Conformidade e Anonimização — SEI-UFOP (LGPD / LAI / CGU)'
+            ? 'Relatório de Conformidade e Anonimização — Perfil adaptado à UFOP (LGPD / LAI / CGU)'
             : 'Relatório de Conformidade e Anonimização — LGPD / LAI / CGU',
-          perfil_aplicado: state.isUfop ? 'Institucional UFOP' : 'Padrão Geral (LGPD / CGU)',
+          perfil_aplicado: state.isUfop ? 'Perfil adaptado à UFOP' : 'Padrão Geral (LGPD / CGU)',
           data_processamento: new Date().toISOString(),
           tecnica_aplicada: state.mode,
           classificacao_lai: active.length === 0
@@ -2581,7 +2649,6 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         showToast('Tarjas manuais no PDF salvas para exportação.');
       });
 
-      // Global Escape key handler for accessible modals
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           [modal, pseudoModal, restoreModal, pdfRedactorModal].forEach(mEl => closeAccessibleModal(mEl));
@@ -2590,7 +2657,6 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
     });
   </script>
 
-  <!-- Widget Oficial VLibras (Acessibilidade em Língua Brasileira de Sinais) -->
   <div vw class="enabled">
     <div vw-access-button class="active"></div>
     <div vw-plugin-wrapper>

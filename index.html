@@ -6,8 +6,54 @@
   <title id="pageTitle">Anonimizador LGPD — Tratamento de Documentos e Processos</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/tAINYMv+adamb/7+r" crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous"></script>
+  <script id="pdfjs-primary" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
+  <script id="jspdf-primary" src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
+  <script id="pdflib-primary" src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" crossorigin="anonymous"></script>
+  <script>
+    window.PDFJS_WORKER_URLS = [
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+      'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
+      'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js'
+    ];
+    window.ensurePdfLibraries = function() {
+      function loadScriptSequential(urls, checkFn) {
+        return new Promise((resolve) => {
+          if (checkFn()) return resolve(true);
+          let idx = 0;
+          function tryNext() {
+            if (checkFn()) return resolve(true);
+            if (idx >= urls.length) return resolve(false);
+            const s = document.createElement('script');
+            s.src = urls[idx++];
+            s.crossOrigin = 'anonymous';
+            s.onload = () => setTimeout(() => checkFn() ? resolve(true) : tryNext(), 30);
+            s.onerror = () => tryNext();
+            document.head.appendChild(s);
+          }
+          tryNext();
+        });
+      }
+      const p1 = loadScriptSequential([
+        'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+        'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'
+      ], () => Boolean(window.pdfjsLib));
+      const p2 = loadScriptSequential([
+        'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
+        'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
+      ], () => Boolean(window.jspdf && window.jspdf.jsPDF));
+      const p3 = loadScriptSequential([
+        'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+        'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'
+      ], () => Boolean(window.PDFLib));
+      return Promise.all([p1, p2, p3]);
+    };
+    window.addEventListener('DOMContentLoaded', () => {
+      window.ensurePdfLibraries();
+    });
+  </script>
   <meta name="referrer" content="no-referrer" />
   <style>
     :root {
@@ -162,7 +208,10 @@
     }
     body.high-contrast button,
     body.high-contrast label[for="fileInput"],
-    body.high-contrast label[for="ufopModeToggle"] {
+    body.high-contrast label[for="ufopModeToggle"],
+    body.high-contrast label[for="studioPdfInput"],
+    body.high-contrast label[for="studioMergeInput"],
+    body.high-contrast label[for="studioImgInput"] {
       background-color: #000000 !important;
       color: #FFFF00 !important;
       border: 1.5px solid #FFFF00 !important;
@@ -177,7 +226,8 @@
       color: #000000 !important;
     }
     body.high-contrast input,
-    body.high-contrast textarea {
+    body.high-contrast textarea,
+    body.high-contrast select {
       background-color: #000000 !important;
       color: #FFFFFF !important;
       border: 1.5px solid #FFFF00 !important;
@@ -211,7 +261,7 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
-    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, label:focus-within, [tabindex]:focus-visible {
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, label:focus-within, [tabindex]:focus-visible {
       outline: 3px solid #f59e0b;
       outline-offset: 2px;
     }
@@ -278,7 +328,7 @@
             <span id="headerBadge" class="text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded bg-white/15 text-[var(--brand-accent-light)] border border-white/25">LGPD • LAI • CGU</span>
             <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight text-white">Anonimizador LGPD</h1>
           </div>
-          <p id="headerSubtitle" style="color: var(--brand-subtext);" class="text-xs mt-0.5">Tratamento de dados pessoais e sensíveis em processos administrativos e judiciais (Lei nº 13.709/2018)</p>
+          <p id="headerSubtitle" style="color: var(--brand-subtext);" class="text-xs mt-0.5">Tratamento de dados pessoais e sensíveis, compressão e edição de PDFs e imagens (100% local)</p>
         </div>
       </div>
 
@@ -299,371 +349,629 @@
         </button>
       </div>
     </div>
+
+    <!-- Primary Suite Navigation Tabs -->
+    <div class="bg-black/20 border-t border-white/15">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-2 overflow-x-auto py-2" role="tablist" aria-label="Ferramentas da aplicação">
+        <button id="suiteTabAnon" type="button" role="tab" aria-selected="true" aria-controls="suiteViewAnon" class="suite-tab inline-flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition shrink-0">
+          <i data-lucide="shield-check" aria-hidden="true" class="w-4 h-4 text-[var(--brand-primary)]"></i>
+          1. Anonimizador LGPD
+        </button>
+        <button id="suiteTabStudio" type="button" role="tab" aria-selected="false" aria-controls="suiteViewStudio" class="suite-tab inline-flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold text-white/90 hover:bg-white/15 transition shrink-0">
+          <i data-lucide="file-sliders" aria-hidden="true" class="w-4 h-4 text-[var(--brand-accent-light)]"></i>
+          2. Estúdio PDF &amp; Imagens (Comprimir, Juntar, Editar)
+        </button>
+      </div>
+    </div>
   </header>
 
   <!-- Main Container -->
   <main id="mainContent" tabindex="-1" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
 
-    <!-- Collaborative Purpose Banner + Usage Guide & Flowchart -->
-    <section aria-label="Sobre esta iniciativa e como utilizar" class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-4 space-y-4">
-      <div class="flex items-start gap-3">
-        <div style="background-color: var(--brand-soft-bg); color: var(--brand-primary); border-color: var(--brand-soft-border);" class="p-2 rounded-lg border shrink-0 mt-0.5" aria-hidden="true">
-          <i data-lucide="heart-handshake" class="w-4 h-4"></i>
-        </div>
-        <div class="space-y-1.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
-          <p>
-            <strong class="text-slate-800">Feita para ajudar na rotina:</strong> Esta ferramenta nasceu da prática diária de um servidor público da <strong class="text-slate-800">UFOP</strong> com o objetivo simples de poupar tempo e dar mais segurança a quem precisa tarjar ou anonimizar documentos no dia a dia. Por ser um projeto <em>open source</em> (código aberto sob <strong class="text-slate-800">Licença MIT</strong>), qualquer pessoa ou órgão público pode utilizá-la livremente, estudar como funciona, adaptá-la à realidade da sua equipe ou propor melhorias.
-          </p>
-          <p>
-            <strong class="text-slate-800">Como utilizar:</strong> Todo o processamento acontece <strong>100% no seu navegador</strong>, sem envio de dados para servidores externos. Basta inserir o texto ou abrir um arquivo (<code>.pdf</code>, <code>.txt</code>, <code>.md</code> ou <code>.csv</code>), escolher a técnica de tratamento desejada (tags semânticas, tarja preta, mascaramento parcial ou pseudonimização com chave criptografada), revisar os destaques ou aplicar tarjas manuais e exportar o documento final com o relatório de conformidade LGPD/CGU.
-          </p>
-        </div>
-      </div>
+    <!-- ===================================================================== -->
+    <!-- SUITE VIEW 1: ANONIMIZADOR LGPD                                       -->
+    <!-- ===================================================================== -->
+    <div id="suiteViewAnon" role="tabpanel" aria-labelledby="suiteTabAnon" class="space-y-4">
 
-      <!-- Visual Flowchart (Organograma Passo a Passo) -->
-      <div class="pt-3 border-t border-slate-100">
-        <div class="flex items-center justify-between mb-2.5">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-            <i data-lucide="git-commit-horizontal" aria-hidden="true" class="w-3.5 h-3.5 text-[var(--brand-primary)]"></i>
-            Fluxo de Trabalho (Passo a Passo)
-          </span>
-          <span class="text-[11px] text-slate-400 hidden sm:inline">Processamento local em 4 etapas</span>
-        </div>
-
-        <ol aria-label="Organograma passo a passo de utilização" class="grid grid-cols-1 md:grid-cols-4 gap-2.5 items-stretch">
-          <!-- Step 1 -->
-          <li class="relative flex items-stretch">
-            <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
-              <div>
-                <div class="flex items-center gap-2 mb-1">
-                  <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
-                  <span class="text-xs font-bold text-slate-800">Inserir Documento</span>
-                </div>
-                <p class="text-[11px] text-slate-600 leading-snug">Cole o texto na área original ou clique em <strong>Abrir Arquivo</strong> (<code>.pdf</code>, <code>.txt</code>, <code>.md</code>, <code>.csv</code>).</p>
-              </div>
-            </div>
-            <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </div>
-          </li>
-
-          <!-- Step 2 -->
-          <li class="relative flex items-stretch">
-            <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
-              <div>
-                <div class="flex items-center gap-2 mb-1">
-                  <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
-                  <span class="text-xs font-bold text-slate-800">Configurar Tratamento</span>
-                </div>
-                <p class="text-[11px] text-slate-600 leading-snug">Escolha entre <strong>Tags</strong>, <strong>Tarja Preta</strong>, <strong>Parcial</strong> ou <strong>Pseudônimos</strong> e ajuste os filtros laterais.</p>
-              </div>
-            </div>
-            <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </div>
-          </li>
-
-          <!-- Step 3 -->
-          <li class="relative flex items-stretch">
-            <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
-              <div>
-                <div class="flex items-center gap-2 mb-1">
-                  <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
-                  <span class="text-xs font-bold text-slate-800">Revisar e Tarjar</span>
-                </div>
-                <p class="text-[11px] text-slate-600 leading-snug">Clique nos termos para ignorar/reativar, selecione trechos ou use <strong>Tarjar PDF Visualmente</strong>.</p>
-              </div>
-            </div>
-            <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </div>
-          </li>
-
-          <!-- Step 4 -->
-          <li class="flex items-stretch">
-            <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
-              <div>
-                <div class="flex items-center gap-2 mb-1">
-                  <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">4</span>
-                  <span class="text-xs font-bold text-slate-800">Exportar com Segurança</span>
-                </div>
-                <p class="text-[11px] text-slate-600 leading-snug">Copie o texto ou baixe em <strong>.PDF</strong>, <strong>.TXT</strong> e o <strong>Relatório LGPD</strong> de auditoria.</p>
-              </div>
-            </div>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- Quick Action Bar & Samples -->
-    <section aria-label="Ações rápidas e carregamento de arquivos" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 mr-1">Carregar:</span>
-        <button id="btnSampleJudicial" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-          <i data-lucide="gavel" aria-hidden="true" class="w-3.5 h-3.5 text-[var(--brand-primary)]"></i>
-          <span id="lblSample1">Exemplo Processo Administrativo (Saúde)</span>
-        </button>
-        <button id="btnSamplePad" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-          <i data-lucide="file-lock-2" aria-hidden="true" class="w-3.5 h-3.5 text-amber-600"></i>
-          <span id="lblSample2">Exemplo Parecer Social / Sigiloso</span>
-        </button>
-        <label for="fileInput" style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border); color: var(--brand-primary);" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border hover:opacity-90 cursor-pointer transition">
-          <i data-lucide="upload" aria-hidden="true" class="w-3.5 h-3.5"></i>
-          <span>Abrir Arquivo (.pdf, .txt, .md, .csv)</span>
-          <input id="fileInput" type="file" accept=".pdf,.txt,.md,.csv,.json,.log" class="sr-only" />
-        </label>
-      </div>
-
-      <div class="flex items-center gap-2 flex-wrap">
-        <button id="btnOpenPdfRedactor" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition">
-          <i data-lucide="highlighter" aria-hidden="true" class="w-3.5 h-3.5 text-[var(--brand-accent-light)]"></i>
-          Tarjar PDF Visualmente
-        </button>
-        <button id="btnOpenRestoreModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
-          <i data-lucide="rotate-ccw" aria-hidden="true" class="w-3.5 h-3.5"></i>
-          Restaurar Pseudônimos
-        </button>
-        <button id="btnClearText" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition">
-          <i data-lucide="trash-2" aria-hidden="true" class="w-3.5 h-3.5"></i>
-          Limpar Texto
-        </button>
-      </div>
-    </section>
-
-    <!-- KPI Summary Row -->
-    <section aria-label="Resumo estatístico da análise" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
-        <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
-          <span>Ocorrências Detectadas</span>
-          <i data-lucide="scan-search" aria-hidden="true" class="w-4 h-4 text-slate-400"></i>
-        </div>
-        <div id="statTotal" aria-live="polite" class="mt-1.5 text-2xl font-bold text-slate-900">0</div>
-        <div id="statActive" class="text-xs text-slate-500 mt-0.5">0 ativas para anonimização</div>
-      </div>
-
-      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
-        <div class="flex items-center justify-between text-xs text-amber-700 font-medium">
-          <span>Dados Pessoais (Art. 5º, I)</span>
-          <i data-lucide="user-check" aria-hidden="true" class="w-4 h-4 text-amber-500"></i>
-        </div>
-        <div id="statPersonal" aria-live="polite" class="mt-1.5 text-2xl font-bold text-amber-700">0</div>
-        <div class="text-xs text-slate-500 mt-0.5">CPF, RG, contatos, nomes, endereços</div>
-      </div>
-
-      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
-        <div class="flex items-center justify-between text-xs text-rose-700 font-medium">
-          <span>Dados Sensíveis (Art. 5º, II)</span>
-          <i data-lucide="heart-pulse" aria-hidden="true" class="w-4 h-4 text-rose-500"></i>
-        </div>
-        <div id="statSensitive" aria-live="polite" class="mt-1.5 text-2xl font-bold text-rose-700">0</div>
-        <div class="text-xs text-slate-500 mt-0.5">Saúde, CID, sindicato, biometria</div>
-      </div>
-
-      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
-        <div class="flex items-center justify-between text-xs text-emerald-700 font-medium">
-          <span>Classificação LAI / LGPD</span>
-          <i data-lucide="shield-alert" aria-hidden="true" class="w-4 h-4 text-emerald-500"></i>
-        </div>
-        <div id="statModeBadge" aria-live="polite" class="mt-1.5 text-sm font-bold text-rose-700">Restrito (LAI / LGPD)</div>
-        <div id="statModeDesc" class="text-xs text-slate-500 mt-0.5">Anonimização (Art. 12) • Sem chave</div>
-      </div>
-    </section>
-
-    <!-- Main Workspace Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-      <!-- Left Sidebar: Controls & Rules -->
-      <aside aria-label="Configurações de anonimização" class="lg:col-span-4 space-y-4">
-
-        <!-- Technique Selection -->
-        <fieldset class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
-          <legend class="text-sm font-bold text-slate-800 flex items-center gap-2 px-1">
-            <i data-lucide="sliders-horizontal" aria-hidden="true" class="w-4 h-4 text-[var(--brand-primary)]"></i>
-            Técnica de Tratamento
-          </legend>
-
-          <div class="space-y-2">
-            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-[var(--brand-primary)] has-[:checked]:bg-slate-50">
-              <input type="radio" name="anonMode" value="tags" class="mt-0.5 text-[var(--brand-primary)]" checked />
-              <div>
-                <div class="text-xs font-semibold text-slate-800">Tags Semânticas Irreversíveis</div>
-                <div class="text-[11px] text-slate-500">Ex: <code class="bg-slate-100 px-1 rounded">[CPF_1]</code>, <code class="bg-slate-100 px-1 rounded">[NOME_1]</code>. Preserva coesão do texto sem chave de reversão.</div>
-              </div>
-            </label>
-
-            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-[var(--brand-primary)] has-[:checked]:bg-slate-50">
-              <input type="radio" name="anonMode" value="tarja" class="mt-0.5 text-[var(--brand-primary)]" />
-              <div>
-                <div class="text-xs font-semibold text-slate-800">Tarjamento / Supressão Visual</div>
-                <div class="text-[11px] text-slate-500">Substitui por tarja preta <code class="bg-slate-100 px-1 rounded">████████</code> proporcional ao texto ocultado.</div>
-              </div>
-            </label>
-
-            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-[var(--brand-primary)] has-[:checked]:bg-slate-50">
-              <input type="radio" name="anonMode" value="partial" class="mt-0.5 text-[var(--brand-primary)]" />
-              <div>
-                <div class="text-xs font-semibold text-slate-800">Mascaramento Parcial (Generalização)</div>
-                <div class="text-[11px] text-slate-500">Ex: <code class="bg-slate-100 px-1 rounded">***.456.789-**</code> ou iniciais <code class="bg-slate-100 px-1 rounded">J. S.</code></div>
-              </div>
-            </label>
-
-            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50/50">
-              <input type="radio" name="anonMode" value="pseudo" class="mt-0.5 text-amber-600" />
-              <div>
-                <div class="text-xs font-semibold text-slate-800">Pseudonimização (com Chave De-Para)</div>
-                <div class="text-[11px] text-amber-700">Gera tabela de correspondência exportável. Atenção: dado pseudonimizado continua sob a LGPD (Art. 13, § 4º).</div>
-              </div>
-            </label>
+      <!-- Collaborative Purpose Banner + Usage Guide & Flowchart -->
+      <section aria-label="Sobre esta iniciativa e como utilizar" class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-4 space-y-4">
+        <div class="flex items-start gap-3">
+          <div style="background-color: var(--brand-soft-bg); color: var(--brand-primary); border-color: var(--brand-soft-border);" class="p-2 rounded-lg border shrink-0 mt-0.5" aria-hidden="true">
+            <i data-lucide="heart-handshake" class="w-4 h-4"></i>
           </div>
-        </fieldset>
+          <div class="space-y-1.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+            <p>
+              <strong class="text-slate-800">Feita para ajudar na rotina:</strong> Esta ferramenta nasceu da prática diária de um servidor público da <strong class="text-slate-800">UFOP</strong> com o objetivo simples de poupar tempo e dar mais segurança a quem precisa tarjar, comprimir ou organizar documentos no dia a dia. Por ser um projeto <em>open source</em> (código aberto sob <strong class="text-slate-800">Licença MIT</strong>), qualquer pessoa ou órgão público pode utilizá-la livremente, estudar como funciona, adaptá-la à realidade da sua equipe ou propor melhorias.
+            </p>
+            <p>
+              <strong class="text-slate-800">Como utilizar:</strong> Todo o processamento acontece <strong>100% no seu navegador</strong>, sem envio de dados para servidores externos. Insira o texto ou abra um arquivo (<code>.pdf</code>, <code>.txt</code>, <code>.md</code> ou <code>.csv</code>), escolha a técnica de tratamento desejada, revise os destaques ou aplique tarjas manuais e exporte o documento final. Para reduzir o tamanho de arquivos pesados ou juntar/dividir páginas antes de protocolar, utilize a aba <strong>Estúdio PDF &amp; Imagens</strong> no topo.
+            </p>
+          </div>
+        </div>
 
-        <!-- Detection Categories -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
-          <div class="flex items-center justify-between">
+        <!-- Visual Flowchart (Organograma Passo a Passo) -->
+        <div class="pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <i data-lucide="git-commit-horizontal" aria-hidden="true" class="w-3.5 h-3.5 text-[var(--brand-primary)]"></i>
+              Fluxo de Trabalho (Passo a Passo)
+            </span>
+            <span class="text-[11px] text-slate-400 hidden sm:inline">Processamento local em 4 etapas</span>
+          </div>
+
+          <ol aria-label="Organograma passo a passo de utilização" class="grid grid-cols-1 md:grid-cols-4 gap-2.5 items-stretch">
+            <li class="relative flex items-stretch">
+              <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
+                    <span class="text-xs font-bold text-slate-800">Inserir Documento</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 leading-snug">Cole o texto na área original ou clique em <strong>Abrir Arquivo</strong> (<code>.pdf</code>, <code>.txt</code>, <code>.md</code>, <code>.csv</code>).</p>
+                </div>
+              </div>
+              <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </div>
+            </li>
+
+            <li class="relative flex items-stretch">
+              <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
+                    <span class="text-xs font-bold text-slate-800">Configurar Tratamento</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 leading-snug">Escolha entre <strong>Tags</strong>, <strong>Tarja Preta</strong>, <strong>Parcial</strong> ou <strong>Pseudônimos</strong> e ajuste os filtros laterais.</p>
+                </div>
+              </div>
+              <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </div>
+            </li>
+
+            <li class="relative flex items-stretch">
+              <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
+                    <span class="text-xs font-bold text-slate-800">Revisar e Tarjar</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 leading-snug">Clique nos termos para ignorar/reativar, selecione trechos ou use <strong>Tarjar PDF Visualmente</strong>.</p>
+                </div>
+              </div>
+              <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </div>
+            </li>
+
+            <li class="flex items-stretch">
+              <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">4</span>
+                    <span class="text-xs font-bold text-slate-800">Exportar com Segurança</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 leading-snug">Copie o texto ou baixe em <strong>.PDF</strong>, <strong>.TXT</strong> e o <strong>Relatório LGPD</strong> de auditoria.</p>
+                </div>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Quick Action Bar & Samples -->
+      <section aria-label="Ações rápidas e carregamento de arquivos" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnSampleJudicial" type="button" style="background-color: var(--brand-primary);" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold hover:opacity-95 text-white shadow-sm transition">
+            <i data-lucide="sparkles" aria-hidden="true" class="w-3.5 h-3.5 text-[var(--brand-accent-light)]"></i>
+            <span id="lblSample1">Clique aqui para ver um exemplo</span>
+          </button>
+          <button id="btnSamplePad" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <i data-lucide="file-lock-2" aria-hidden="true" class="w-3.5 h-3.5 text-amber-600"></i>
+            <span id="lblSample2">Exemplo Parecer Social / Sigiloso</span>
+          </button>
+          <label for="fileInput" style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border); color: var(--brand-primary);" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border hover:opacity-90 cursor-pointer transition">
+            <i data-lucide="upload" aria-hidden="true" class="w-3.5 h-3.5"></i>
+            <span>Abrir Arquivo (.pdf, .txt, .md, .csv)</span>
+            <input id="fileInput" type="file" accept=".pdf,.txt,.md,.csv,.json,.log" class="sr-only" />
+          </label>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnOpenPdfRedactor" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition">
+            <i data-lucide="highlighter" aria-hidden="true" class="w-3.5 h-3.5 text-[var(--brand-accent-light)]"></i>
+            Tarjar PDF Visualmente
+          </button>
+          <button id="btnOpenRestoreModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+            <i data-lucide="rotate-ccw" aria-hidden="true" class="w-3.5 h-3.5"></i>
+            Restaurar Pseudônimos
+          </button>
+          <button id="btnClearText" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition">
+            <i data-lucide="trash-2" aria-hidden="true" class="w-3.5 h-3.5"></i>
+            Limpar Texto
+          </button>
+        </div>
+      </section>
+
+      <!-- KPI Summary Row -->
+      <section aria-label="Resumo estatístico da análise" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
+            <span>Ocorrências Detectadas</span>
+            <i data-lucide="scan-search" aria-hidden="true" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <div id="statTotal" aria-live="polite" class="mt-1.5 text-2xl font-bold text-slate-900">0</div>
+          <div id="statActive" class="text-xs text-slate-500 mt-0.5">0 ativas para anonimização</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-amber-700 font-medium">
+            <span>Dados Pessoais (Art. 5º, I)</span>
+            <i data-lucide="user-check" aria-hidden="true" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div id="statPersonal" aria-live="polite" class="mt-1.5 text-2xl font-bold text-amber-700">0</div>
+          <div class="text-xs text-slate-500 mt-0.5">CPF, RG, contatos, nomes, endereços</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-rose-700 font-medium">
+            <span>Dados Sensíveis (Art. 5º, II)</span>
+            <i data-lucide="heart-pulse" aria-hidden="true" class="w-4 h-4 text-rose-500"></i>
+          </div>
+          <div id="statSensitive" aria-live="polite" class="mt-1.5 text-2xl font-bold text-rose-700">0</div>
+          <div class="text-xs text-slate-500 mt-0.5">Saúde, CID, sindicato, biometria</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-emerald-700 font-medium">
+            <span>Classificação LAI / LGPD</span>
+            <i data-lucide="shield-alert" aria-hidden="true" class="w-4 h-4 text-emerald-500"></i>
+          </div>
+          <div id="statModeBadge" aria-live="polite" class="mt-1.5 text-sm font-bold text-emerald-700">Público (Sem PII detectado)</div>
+          <div id="statModeDesc" class="text-xs text-slate-500 mt-0.5">Anonimização (Art. 12) • Irreversível</div>
+        </div>
+      </section>
+
+      <!-- Main Workspace Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left Sidebar: Controls & Rules -->
+        <aside aria-label="Configurações de anonimização" class="lg:col-span-4 space-y-4">
+
+          <!-- Technique Selection -->
+          <fieldset class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <legend class="text-sm font-bold text-slate-800 flex items-center gap-2 px-1">
+              <i data-lucide="sliders-horizontal" aria-hidden="true" class="w-4 h-4 text-[var(--brand-primary)]"></i>
+              Técnica de Tratamento
+            </legend>
+
+            <div class="space-y-2">
+              <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-[var(--brand-primary)] has-[:checked]:bg-slate-50">
+                <input type="radio" name="anonMode" value="tags" class="mt-0.5 text-[var(--brand-primary)]" checked />
+                <div>
+                  <div class="text-xs font-semibold text-slate-800">Tags Semânticas Irreversíveis</div>
+                  <div class="text-[11px] text-slate-500">Ex: <code class="bg-slate-100 px-1 rounded">[CPF_1]</code>, <code class="bg-slate-100 px-1 rounded">[NOME_1]</code>. Preserva coesão do texto sem chave de reversão.</div>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-[var(--brand-primary)] has-[:checked]:bg-slate-50">
+                <input type="radio" name="anonMode" value="tarja" class="mt-0.5 text-[var(--brand-primary)]" />
+                <div>
+                  <div class="text-xs font-semibold text-slate-800">Tarjamento / Supressão Visual</div>
+                  <div class="text-[11px] text-slate-500">Substitui por tarja preta <code class="bg-slate-100 px-1 rounded">████████</code> proporcional ao texto ocultado.</div>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-[var(--brand-primary)] has-[:checked]:bg-slate-50">
+                <input type="radio" name="anonMode" value="partial" class="mt-0.5 text-[var(--brand-primary)]" />
+                <div>
+                  <div class="text-xs font-semibold text-slate-800">Mascaramento Parcial (Generalização)</div>
+                  <div class="text-[11px] text-slate-500">Ex: <code class="bg-slate-100 px-1 rounded">***.456.789-**</code> ou iniciais <code class="bg-slate-100 px-1 rounded">J. S.</code></div>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50/50">
+                <input type="radio" name="anonMode" value="pseudo" class="mt-0.5 text-amber-600" />
+                <div>
+                  <div class="text-xs font-semibold text-slate-800">Pseudonimização (com Chave De-Para)</div>
+                  <div class="text-[11px] text-amber-700">Gera tabela de correspondência exportável. Atenção: dado pseudonimizado continua sob a LGPD (Art. 13, § 4º).</div>
+                </div>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Detection Categories -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="list-filter" aria-hidden="true" class="w-4 h-4 text-[var(--brand-primary)]"></i>
+                Categorias Monitoradas
+              </h2>
+              <button id="btnToggleAllCats" type="button" class="text-xs text-[var(--brand-primary)] hover:underline font-medium">Alternar todas</button>
+            </div>
+
+            <div id="categoriesContainer" role="group" aria-label="Categorias de dados monitoradas" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Custom Terms & Whitelist -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
             <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <i data-lucide="list-filter" aria-hidden="true" class="w-4 h-4 text-[var(--brand-primary)]"></i>
-              Categorias Monitoradas
+              <i data-lucide="user-plus" aria-hidden="true" class="w-4 h-4 text-[var(--brand-primary)]"></i>
+              Nomes e Termos Específicos
             </h2>
-            <button id="btnToggleAllCats" type="button" class="text-xs text-[var(--brand-primary)] hover:underline font-medium">Alternar todas</button>
-          </div>
+            <p class="text-xs text-slate-500">Adicione nomes completos das partes, testemunhas, empresas ou matrículas para garantir supressão integral (um por linha ou separados por vírgula).</p>
+            <label for="customTermsInput" class="sr-only">Nomes e termos específicos para anonimização</label>
+            <textarea id="customTermsInput" rows="3" placeholder="Ex: Fulano Fictício Exemplo&#10;SIAPE 0000000&#10;Protocolo 12345" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] outline-none"></textarea>
 
-          <div id="categoriesContainer" role="group" aria-label="Categorias de dados monitoradas" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
-        </div>
-
-        <!-- Custom Terms & Whitelist -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
-          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <i data-lucide="user-plus" aria-hidden="true" class="w-4 h-4 text-[var(--brand-primary)]"></i>
-            Nomes e Termos Específicos
-          </h2>
-          <p class="text-xs text-slate-500">Adicione nomes completos das partes, testemunhas, empresas ou matrículas para garantir supressão integral (um por linha ou separados por vírgula).</p>
-          <label for="customTermsInput" class="sr-only">Nomes e termos específicos para anonimização</label>
-          <textarea id="customTermsInput" rows="3" placeholder="Ex: Fulano Fictício Exemplo&#10;SIAPE 0000000&#10;Protocolo 12345" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] outline-none"></textarea>
-
-          <div class="pt-1 border-t border-slate-100">
-            <label for="whitelistInput" class="block text-xs font-semibold text-slate-700 mb-1">Lista de Exceções (Não anonimizar)</label>
-            <input id="whitelistInput" type="text" placeholder="Ex: Ministério Público, União Federal, INSS, CGU" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] outline-none" />
-          </div>
-        </div>
-
-      </aside>
-
-      <!-- Right Main Area: Editor, Highlights & Output -->
-      <div class="lg:col-span-8 space-y-4">
-
-        <!-- View Tabs -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
-            <div role="tablist" aria-label="Modos de visualização do documento" class="flex items-center gap-1 bg-slate-200/70 p-1 rounded-lg">
-              <button type="button" role="tab" id="tab-split" aria-controls="panelsGrid" aria-selected="true" tabindex="0" data-tab="split" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition">Lado a Lado</button>
-              <button type="button" role="tab" id="tab-input" aria-controls="panelInput" aria-selected="false" tabindex="-1" data-tab="input" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Texto Original</button>
-              <button type="button" role="tab" id="tab-review" aria-controls="panelReview" aria-selected="false" tabindex="-1" data-tab="review" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Revisão (Destaques)</button>
-              <button type="button" role="tab" id="tab-output" aria-controls="panelOutput" aria-selected="false" tabindex="-1" data-tab="output" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Resultado Anonimizado</button>
-            </div>
-
-            <div class="flex items-center gap-2 flex-wrap">
-              <button id="btnCopyOutput" type="button" style="background-color: var(--brand-primary);" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold hover:opacity-90 text-white shadow-sm transition">
-                <i data-lucide="copy" aria-hidden="true" class="w-3.5 h-3.5"></i>
-                Copiar Resultado
-              </button>
-              <button id="btnDownloadTxt" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
-                <i data-lucide="download" aria-hidden="true" class="w-3.5 h-3.5"></i>
-                Baixar .TXT
-              </button>
-              <button id="btnDownloadPdf" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">
-                <i data-lucide="file-text" aria-hidden="true" class="w-3.5 h-3.5"></i>
-                Baixar .PDF
-              </button>
-              <button id="btnDownloadAudit" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition">
-                <i data-lucide="file-check-2" aria-hidden="true" class="w-3.5 h-3.5"></i>
-                Relatório LGPD
-              </button>
+            <div class="pt-1 border-t border-slate-100">
+              <label for="whitelistInput" class="block text-xs font-semibold text-slate-700 mb-1">Lista de Exceções (Não anonimizar)</label>
+              <input id="whitelistInput" type="text" placeholder="Ex: Ministério Público, União Federal, INSS, CGU" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] outline-none" />
             </div>
           </div>
 
-          <!-- Token Collision Warning Banner -->
-          <div id="tokenCollisionBanner" role="status" aria-live="polite" class="hidden px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-900 text-xs flex items-center gap-2">
-            <i data-lucide="alert-triangle" aria-hidden="true" class="w-4 h-4 text-amber-600 shrink-0"></i>
-            <span><strong>Aviso de cobertura:</strong> O texto de entrada já contém marcações no formato de token (ex: <code class="bg-amber-100 px-1 rounded">[CPF_1]</code> ou <code class="bg-amber-100 px-1 rounded">[PSEUDO_...]</code>). Verifique para evitar conflito na restauração.</span>
-          </div>
+        </aside>
 
-          <!-- Panels Container -->
-          <div id="panelsGrid" class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+        <!-- Right Main Area: Editor, Highlights & Output -->
+        <div class="lg:col-span-8 space-y-4">
 
-            <div id="panelInput" role="tabpanel" aria-labelledby="tab-input" class="p-4 flex flex-col">
-              <div class="flex items-center justify-between mb-2">
-                <label for="sourceText" class="text-xs font-bold uppercase tracking-wider text-slate-600">1. Texto do Documento (Original)</label>
-                <span id="charCountInput" class="text-[11px] text-slate-400">0 caracteres</span>
+          <!-- View Tabs -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+              <div role="tablist" aria-label="Modos de visualização do documento" class="flex items-center gap-1 bg-slate-200/70 p-1 rounded-lg">
+                <button type="button" role="tab" id="tab-split" aria-controls="panelsGrid" aria-selected="true" tabindex="0" data-tab="split" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition">Lado a Lado</button>
+                <button type="button" role="tab" id="tab-input" aria-controls="panelInput" aria-selected="false" tabindex="-1" data-tab="input" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Texto Original</button>
+                <button type="button" role="tab" id="tab-review" aria-controls="panelReview" aria-selected="false" tabindex="-1" data-tab="review" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Revisão (Destaques)</button>
+                <button type="button" role="tab" id="tab-output" aria-controls="panelOutput" aria-selected="false" tabindex="-1" data-tab="output" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Resultado Anonimizado</button>
               </div>
-              <textarea id="sourceText" rows="16" placeholder="Cole aqui a petição, despacho, parecer, termo de depoimento ou peça do processo administrativo..." class="w-full flex-1 rounded-lg border border-slate-300 p-3 text-xs sm:text-sm leading-relaxed text-slate-800 focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] outline-none resize-y min-h-[340px]"></textarea>
-            </div>
 
-            <div id="panelReview" role="tabpanel" aria-labelledby="tab-review" class="p-4 flex-col hidden">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Revisão Interativa (selecione texto para tarjar)</span>
-                  <button id="btnRedactSelection" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">
-                    <i data-lucide="pen-line" aria-hidden="true" class="w-3 h-3 text-[var(--brand-accent-light)]"></i>
-                    Tarjar Seleção
-                  </button>
-                </div>
-                <div class="flex items-center gap-2 text-[11px]">
-                  <span class="inline-flex items-center gap-1"><span aria-hidden="true" class="w-2.5 h-2.5 rounded bg-amber-300 border border-amber-600"></span> Pessoal</span>
-                  <span class="inline-flex items-center gap-1"><span aria-hidden="true" class="w-2.5 h-2.5 rounded bg-rose-300 border border-rose-600"></span> Sensível</span>
-                  <span class="inline-flex items-center gap-1"><span aria-hidden="true" class="w-2.5 h-2.5 rounded bg-indigo-200 border border-indigo-600"></span> Processo</span>
-                </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <button id="btnCopyOutput" type="button" style="background-color: var(--brand-primary);" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold hover:opacity-90 text-white shadow-sm transition">
+                  <i data-lucide="copy" aria-hidden="true" class="w-3.5 h-3.5"></i>
+                  Copiar Resultado
+                </button>
+                <button id="btnDownloadTxt" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+                  <i data-lucide="download" aria-hidden="true" class="w-3.5 h-3.5"></i>
+                  Baixar .TXT
+                </button>
+                <button id="btnDownloadPdf" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">
+                  <i data-lucide="file-text" aria-hidden="true" class="w-3.5 h-3.5"></i>
+                  Baixar .PDF
+                </button>
+                <button id="btnDownloadAudit" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition">
+                  <i data-lucide="file-check-2" aria-hidden="true" class="w-3.5 h-3.5"></i>
+                  Relatório LGPD
+                </button>
               </div>
-              <div id="reviewContainer" aria-label="Área de revisão interativa de dados detectados" class="flex-1 rounded-lg border border-slate-200 bg-slate-50/50 p-3.5 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap overflow-y-auto max-h-[460px] min-h-[340px]"></div>
             </div>
 
-            <div id="panelOutput" role="tabpanel" aria-labelledby="tab-output" class="p-4 flex flex-col">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">2. Versão Anonimizada</span>
-                <div class="flex items-center gap-2">
-                  <button id="btnTogglePreviewMode" type="button" aria-pressed="true" class="text-[11px] font-medium text-[var(--brand-primary)] hover:underline">Alternar destaque visual</button>
+            <!-- Token Collision Warning Banner -->
+            <div id="tokenCollisionBanner" role="status" aria-live="polite" class="hidden px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-900 text-xs flex items-center gap-2">
+              <i data-lucide="alert-triangle" aria-hidden="true" class="w-4 h-4 text-amber-600 shrink-0"></i>
+              <span><strong>Aviso de cobertura:</strong> O texto de entrada já contém marcações no formato de token (ex: <code class="bg-amber-100 px-1 rounded">[CPF_1]</code> ou <code class="bg-amber-100 px-1 rounded">[PSEUDO_...]</code>). Verifique para evitar conflito na restauração.</span>
+            </div>
+
+            <!-- Panels Container -->
+            <div id="panelsGrid" class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+
+              <div id="panelInput" role="tabpanel" aria-labelledby="tab-input" class="p-4 flex flex-col">
+                <div class="flex items-center justify-between mb-2">
+                  <label for="sourceText" class="text-xs font-bold uppercase tracking-wider text-slate-600">1. Texto do Documento (Original)</label>
+                  <span id="charCountInput" class="text-[11px] text-slate-400">0 caracteres</span>
                 </div>
+                <textarea id="sourceText" rows="16" placeholder="Cole aqui a petição, despacho, parecer, termo de depoimento ou peça do processo administrativo — ou clique em 'Clique aqui para ver um exemplo' acima..." class="w-full flex-1 rounded-lg border border-slate-300 p-3 text-xs sm:text-sm leading-relaxed text-slate-800 focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] outline-none resize-y min-h-[340px]"></textarea>
               </div>
-              <div id="outputPreview" aria-label="Pré-visualização do texto anonimizado" class="flex-1 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap overflow-y-auto max-h-[460px] min-h-[340px] text-slate-800"></div>
-            </div>
 
+              <div id="panelReview" role="tabpanel" aria-labelledby="tab-review" class="p-4 flex-col hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Revisão Interativa (selecione texto para tarjar)</span>
+                    <button id="btnRedactSelection" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">
+                      <i data-lucide="pen-line" aria-hidden="true" class="w-3 h-3 text-[var(--brand-accent-light)]"></i>
+                      Tarjar Seleção
+                    </button>
+                  </div>
+                  <div class="flex items-center gap-2 text-[11px]">
+                    <span class="inline-flex items-center gap-1"><span aria-hidden="true" class="w-2.5 h-2.5 rounded bg-amber-300 border border-amber-600"></span> Pessoal</span>
+                    <span class="inline-flex items-center gap-1"><span aria-hidden="true" class="w-2.5 h-2.5 rounded bg-rose-300 border border-rose-600"></span> Sensível</span>
+                    <span class="inline-flex items-center gap-1"><span aria-hidden="true" class="w-2.5 h-2.5 rounded bg-indigo-200 border border-indigo-600"></span> Processo</span>
+                  </div>
+                </div>
+                <div id="reviewContainer" aria-label="Área de revisão interativa de dados detectados" class="flex-1 rounded-lg border border-slate-200 bg-slate-50/50 p-3.5 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap overflow-y-auto max-h-[460px] min-h-[340px]"></div>
+              </div>
+
+              <div id="panelOutput" role="tabpanel" aria-labelledby="tab-output" class="p-4 flex flex-col">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">2. Versão Anonimizada</span>
+                  <div class="flex items-center gap-2">
+                    <button id="btnTogglePreviewMode" type="button" aria-pressed="true" class="text-[11px] font-medium text-[var(--brand-primary)] hover:underline">Alternar destaque visual</button>
+                  </div>
+                </div>
+                <div id="outputPreview" aria-label="Pré-visualização do texto anonimizado" class="flex-1 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap overflow-y-auto max-h-[460px] min-h-[340px] text-slate-800"></div>
+              </div>
+
+            </div>
           </div>
+
+          <!-- Detected Entities Table + Pseudo Mapping -->
+          <section id="entitiesSection" aria-label="Tabela de itens identificados" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+              <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="table-properties" aria-hidden="true" class="w-4 h-4 text-[var(--brand-primary)]"></i>
+                Itens Identificados no Documento
+              </h2>
+              <div class="flex items-center gap-2">
+                <button id="btnDownloadPseudoMap" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition">
+                  <i data-lucide="key-round" aria-hidden="true" class="w-3.5 h-3.5"></i>
+                  Baixar Chave De-Para (.JSON)
+                </button>
+                <span id="detectedSummaryLabel" class="text-xs text-slate-500">0 itens</span>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto max-h-72 overflow-y-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <caption class="sr-only">Lista de dados pessoais, sensíveis e identificadores detectados no documento</caption>
+                <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
+                  <tr>
+                    <th scope="col" class="py-2.5 px-3 font-semibold">Categoria</th>
+                    <th scope="col" class="py-2.5 px-3 font-semibold">Enquadramento LGPD</th>
+                    <th scope="col" class="py-2.5 px-3 font-semibold">Valor Original</th>
+                    <th scope="col" class="py-2.5 px-3 font-semibold">Substituição</th>
+                    <th scope="col" class="py-2.5 px-3 font-semibold text-right">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="entitiesTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </section>
+
         </div>
-
-        <!-- Detected Entities Table + Pseudo Mapping -->
-        <section id="entitiesSection" aria-label="Tabela de itens identificados" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
-            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <i data-lucide="table-properties" aria-hidden="true" class="w-4 h-4 text-[var(--brand-primary)]"></i>
-              Itens Identificados no Documento
-            </h2>
-            <div class="flex items-center gap-2">
-              <button id="btnDownloadPseudoMap" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition">
-                <i data-lucide="key-round" aria-hidden="true" class="w-3.5 h-3.5"></i>
-                Baixar Chave De-Para (.JSON)
-              </button>
-              <span id="detectedSummaryLabel" class="text-xs text-slate-500">0 itens</span>
-            </div>
-          </div>
-
-          <div class="overflow-x-auto max-h-72 overflow-y-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <caption class="sr-only">Lista de dados pessoais, sensíveis e identificadores detectados no documento</caption>
-              <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
-                <tr>
-                  <th scope="col" class="py-2.5 px-3 font-semibold">Categoria</th>
-                  <th scope="col" class="py-2.5 px-3 font-semibold">Enquadramento LGPD</th>
-                  <th scope="col" class="py-2.5 px-3 font-semibold">Valor Original</th>
-                  <th scope="col" class="py-2.5 px-3 font-semibold">Substituição</th>
-                  <th scope="col" class="py-2.5 px-3 font-semibold text-right">Ação</th>
-                </tr>
-              </thead>
-              <tbody id="entitiesTableBody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </section>
-
       </div>
     </div>
+
+    <!-- ===================================================================== -->
+    <!-- SUITE VIEW 2: ESTÚDIO PDF & IMAGENS (100% CLIENT-SIDE)                -->
+    <!-- ===================================================================== -->
+    <div id="suiteViewStudio" role="tabpanel" aria-labelledby="suiteTabStudio" class="hidden space-y-5">
+
+      <!-- Intro Banner -->
+      <section aria-label="Sobre o Estúdio PDF e Imagens" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div style="background-color: var(--brand-soft-bg); color: var(--brand-primary); border-color: var(--brand-soft-border);" class="p-2 rounded-lg border shrink-0 mt-0.5" aria-hidden="true">
+            <i data-lucide="file-cog" class="w-5 h-5"></i>
+          </div>
+          <div class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+            <strong class="text-slate-800">Estúdio PDF &amp; Imagens (100% Local no Navegador):</strong> Comprima PDFs pesados de scanner, junte ou divida páginas, gire folhas invertidas, reduza o peso de imagens, aplique tarjas pretas manuais em fotos/documentos e converta imagens em um único PDF — tudo sem enviar nenhum arquivo para a internet.
+          </div>
+        </div>
+      </section>
+
+      <!-- Studio Sub-Tools Navigation -->
+      <div class="flex flex-wrap items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-sm" role="tablist" aria-label="Ferramentas do Estúdio PDF e Imagens">
+        <button type="button" role="tab" aria-selected="true" data-studio-tool="pdf-compress" class="studio-tool-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white shadow-sm transition">
+          <i data-lucide="minimize-2" aria-hidden="true" class="w-3.5 h-3.5 text-emerald-400"></i>
+          Comprimir PDF
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-studio-tool="pdf-organize" class="studio-tool-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="layers" aria-hidden="true" class="w-3.5 h-3.5 text-indigo-600"></i>
+          Juntar, Dividir e Girar PDF
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-studio-tool="image-studio" class="studio-tool-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="image" aria-hidden="true" class="w-3.5 h-3.5 text-amber-600"></i>
+          Comprimir, Tarjar e Converter Imagens
+        </button>
+      </div>
+
+      <!-- SUB-TOOL A: COMPRIMIR PDF -->
+      <section id="studioTool-pdf-compress" class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Comprimir Arquivo PDF (Otimização para Protocolo / SEI)</h2>
+            <p class="text-xs text-slate-500">Reduz o tamanho de PDFs digitalizados, remove metadados ocultos e achata camadas de edição.</p>
+          </div>
+          <label for="studioPdfInput" style="background-color: var(--brand-primary);" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white hover:opacity-90 cursor-pointer shadow-sm transition">
+            <i data-lucide="upload" aria-hidden="true" class="w-4 h-4"></i>
+            <span>Selecionar PDF para Comprimir</span>
+            <input id="studioPdfInput" type="file" accept=".pdf,application/pdf" class="sr-only" />
+          </label>
+        </div>
+
+        <div id="studioCompressEmpty" class="py-10 text-center border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50 text-xs text-slate-500">
+          Nenhum PDF selecionado. Clique em <strong>Selecionar PDF para Comprimir</strong> acima (limite recomendado: até 30 MB).
+        </div>
+
+        <div id="studioCompressPanel" class="hidden space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+              <div class="text-[11px] font-semibold uppercase text-slate-500">Arquivo Original</div>
+              <div id="compressOrigName" class="text-sm font-bold text-slate-900 truncate mt-1">documento.pdf</div>
+              <div id="compressOrigMeta" class="text-xs text-slate-600 mt-0.5">0 páginas • 0 KB</div>
+            </div>
+
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+              <label for="compressPresetSelect" class="block text-[11px] font-semibold uppercase text-slate-500">Nível de Compressão</label>
+              <select id="compressPresetSelect" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-none">
+                <option value="high">Alta Compressão (85 DPI • Qualidade 55%) — Máxima redução</option>
+                <option value="medium" selected>Compressão Equilibrada (115 DPI • Qualidade 72%) — Recomendado</option>
+                <option value="low">Compressão Leve (150 DPI • Qualidade 85%) — Alta nitidez</option>
+              </select>
+              <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input id="compressGrayscaleCheck" type="checkbox" class="rounded border-slate-300 text-[var(--brand-primary)]" />
+                <span>Converter para Escala de Cinza (reduz ainda mais)</span>
+              </label>
+            </div>
+
+            <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/60">
+              <div class="text-[11px] font-semibold uppercase text-emerald-800">Resultado Otimizado</div>
+              <div id="compressResultSize" class="text-sm font-bold text-emerald-900 mt-1">Aguardando processamento...</div>
+              <div id="compressSavingsBadge" class="text-xs text-emerald-700 mt-0.5">Clique em Comprimir PDF abaixo</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="btnRunPdfCompress" type="button" style="background-color: var(--brand-primary);" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white hover:opacity-90 shadow-sm transition">
+              <i data-lucide="zap" aria-hidden="true" class="w-4 h-4 text-[var(--brand-accent-light)]"></i>
+              Comprimir PDF Agora
+            </button>
+            <button id="btnDownloadCompressedPdf" type="button" class="hidden inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+              <i data-lucide="download" aria-hidden="true" class="w-4 h-4"></i>
+              Baixar PDF Comprimido
+            </button>
+            <button id="btnSendCompressedToAnon" type="button" class="hidden inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition">
+              <i data-lucide="shield-check" aria-hidden="true" class="w-4 h-4 text-[var(--brand-accent-light)]"></i>
+              Enviar para Anonimizador LGPD
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUB-TOOL B: JUNTAR, DIVIDIR E GIRAR PDF -->
+      <section id="studioTool-pdf-organize" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Juntar, Dividir, Girar e Reordenar Páginas de PDF</h2>
+            <p class="text-xs text-slate-500">Adicione um ou mais arquivos PDF para mesclar, extrair páginas específicas, girar 90° ou remover folhas em branco.</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <label for="studioMergeInput" style="background-color: var(--brand-primary);" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white hover:opacity-90 cursor-pointer shadow-sm transition">
+              <i data-lucide="plus-circle" aria-hidden="true" class="w-4 h-4"></i>
+              <span>Adicionar PDF(s)</span>
+              <input id="studioMergeInput" type="file" accept=".pdf,application/pdf" multiple class="sr-only" />
+            </label>
+            <button id="btnClearStudioPages" type="button" class="px-3 py-2 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 border border-rose-200 transition">
+              Limpar Lista
+            </button>
+          </div>
+        </div>
+
+        <div id="studioPagesEmpty" class="py-10 text-center border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50 text-xs text-slate-500">
+          Nenhuma página carregada. Clique em <strong>Adicionar PDF(s)</strong> para juntar múltiplos documentos ou reorganizar páginas.
+        </div>
+
+        <div id="studioPagesWorkspace" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
+            <span id="studioPagesSummary" class="font-semibold text-slate-800">0 páginas selecionadas</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <label for="studioPageRangeInput" class="text-slate-600">Extrair intervalo (ex: <code>1-3, 5</code>):</label>
+              <input id="studioPageRangeInput" type="text" placeholder="Todas" class="w-32 rounded-lg border border-slate-300 px-2.5 py-1 text-xs bg-white outline-none" />
+              <button id="btnApplyPageRange" type="button" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 font-semibold text-slate-800 transition">Aplicar Filtro</button>
+            </div>
+          </div>
+
+          <div id="studioPagesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[420px] overflow-y-auto p-1"></div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
+            <button id="btnExportMergedPdf" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+              <i data-lucide="download" aria-hidden="true" class="w-4 h-4"></i>
+              Baixar PDF Final Unificado
+            </button>
+            <button id="btnSendMergedToAnon" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition">
+              <i data-lucide="shield-check" aria-hidden="true" class="w-4 h-4 text-[var(--brand-accent-light)]"></i>
+              Enviar para Anonimizador LGPD
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUB-TOOL C: COMPRIMIR, TARJAR E CONVERTER IMAGENS -->
+      <section id="studioTool-image-studio" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Comprimir, Editar, Tarjar Imagens e Converter para PDF</h2>
+            <p class="text-xs text-slate-500">Reduza o peso de fotos de documentos (JPG, PNG, WebP), gire 90°, desenhe tarjas pretas sobre dados sensíveis e exporte como imagem leve ou PDF.</p>
+          </div>
+          <label for="studioImgInput" style="background-color: var(--brand-primary);" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white hover:opacity-90 cursor-pointer shadow-sm transition">
+            <i data-lucide="image-plus" aria-hidden="true" class="w-4 h-4"></i>
+            <span>Abrir Imagem(ns)</span>
+            <input id="studioImgInput" type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" />
+          </label>
+        </div>
+
+        <div id="studioImgEmpty" class="py-10 text-center border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50 text-xs text-slate-500">
+          Nenhuma imagem selecionada. Clique em <strong>Abrir Imagem(ns)</strong> para comprimir, girar, tarjar dados ou juntar em PDF.
+        </div>
+
+        <div id="studioImgWorkspace" class="hidden space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <!-- Controls -->
+            <div class="lg:col-span-4 space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+              <div>
+                <div class="flex justify-between font-semibold text-slate-800 mb-1">
+                  <label for="imgQualityRange">Qualidade JPEG/WebP</label>
+                  <span id="imgQualityLabel">75%</span>
+                </div>
+                <input id="imgQualityRange" type="range" min="25" max="95" value="75" class="w-full" />
+              </div>
+
+              <div>
+                <label for="imgMaxDimSelect" class="block font-semibold text-slate-800 mb-1">Largura/Altura Máxima</label>
+                <select id="imgMaxDimSelect" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none">
+                  <option value="0">Manter resolução original</option>
+                  <option value="1800">1800 px (Alta nitidez para documentos)</option>
+                  <option value="1400" selected>1400 px (Ideal para SEI / Leitura)</option>
+                  <option value="1000">1000 px (Compacto)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="imgFormatSelect" class="block font-semibold text-slate-800 mb-1">Formato de Saída</label>
+                <select id="imgFormatSelect" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none">
+                  <option value="image/jpeg" selected>JPEG (.jpg — menor tamanho)</option>
+                  <option value="image/webp">WebP (.webp — moderno)</option>
+                  <option value="image/png">PNG (.png — sem perdas)</option>
+                </select>
+              </div>
+
+              <label class="flex items-center gap-2 text-slate-700 cursor-pointer pt-1">
+                <input id="imgGrayscaleCheck" type="checkbox" class="rounded border-slate-300 text-[var(--brand-primary)]" />
+                <span>Escala de cinza (documentos P&amp;B)</span>
+              </label>
+
+              <div class="pt-2 border-t border-slate-200 flex flex-wrap gap-2">
+                <button id="btnImgRotate" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-semibold text-slate-800 transition">
+                  Girar 90°
+                </button>
+                <button id="btnImgUndoRedaction" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-semibold text-slate-800 transition">
+                  Desfazer Tarja
+                </button>
+                <button id="btnImgClearRedactions" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold transition">
+                  Limpar Tarjas
+                </button>
+              </div>
+
+              <div id="imgStatsBox" class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px]">
+                Original: 0 KB → Otimizado: 0 KB
+              </div>
+            </div>
+
+            <!-- Interactive Image Canvas -->
+            <div class="lg:col-span-8 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-slate-600">Arraste o dedo ou o mouse sobre a imagem abaixo para aplicar <strong>tarja preta irreversível</strong>:</span>
+                <div id="imgThumbsBar" class="flex items-center gap-1.5 flex-wrap"></div>
+              </div>
+              <div class="bg-slate-200/80 rounded-xl p-3 flex justify-center items-center overflow-auto max-h-[460px] border border-slate-300">
+                <canvas id="studioImgCanvas" role="img" aria-label="Área de visualização e tarjamento manual da imagem" class="max-w-full h-auto shadow-md bg-white cursor-crosshair touch-none"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
+            <button id="btnDownloadProcessedImg" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+              <i data-lucide="download" aria-hidden="true" class="w-4 h-4"></i>
+              Baixar Imagem Editada/Comprimida
+            </button>
+            <button id="btnExportImagesToPdf" type="button" style="background-color: var(--brand-primary);" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white hover:opacity-90 shadow-sm transition">
+              <i data-lucide="file-text" aria-hidden="true" class="w-4 h-4"></i>
+              Converter Todas em PDF Único
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
   </main>
 
   <!-- Footer (Uniform across both modes) -->
@@ -935,7 +1243,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
     ];
 
     // =========================================================================
-    // 3. STATE & ACCESSIBILITY PREFERENCES
+    // 3. STATE & ACCESSIBILITY PREFERENCES (STARTS EMPTY BY DEFAULT)
     // =========================================================================
     const savedUfopPref = (() => {
       try { return localStorage.getItem('anonimizador_lgpd_ufop_profile') === 'true'; } catch (e) { return false; }
@@ -951,7 +1259,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       isUfop: savedUfopPref,
       highContrast: savedHighContrast,
       fontScale: isNaN(savedFontScale) ? 100 : Math.min(130, Math.max(85, savedFontScale)),
-      text: savedUfopPref ? SAMPLES_UFOP.judicial : SAMPLES_GENERIC.judicial,
+      text: '',
       mode: 'tags',
       tab: 'split',
       highlightOutput: true,
@@ -1102,11 +1410,9 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         }
       }
 
-      // 1. CPF
       addMatches(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, 'cpf', 'personal', 'Art. 5º, I (Dado Pessoal)', 'CPF');
       addMatches(/(?:CPF(?:\s*n[º°]?|\s*:)?\s*)(\d{11})\b/gi, 'cpf', 'personal', 'Art. 5º, I (Dado Pessoal)', 'CPF', 1, isValidCPF);
 
-      // 1b. CNH, Título de Eleitor, PIS/PASEP, Passaporte, Reservista, CNS, GeoCoord
       addMatches(/\b(?:CNH|habilitação)\s*(?:n[º°]?|:)?\s*(\d{11})\b/gi, 'docs_dv', 'personal', 'Art. 5º, I (CNH - DV)', 'CNH', 1, isValidCNH);
       addMatches(/\b(?:título\s+de\s+eleitor|título\s+eleitoral)\s*(?:n[º°]?|:)?\s*(\d{4}\s*\d{4}\s*\d{4}|\d{12})\b/gi, 'docs_dv', 'personal', 'Art. 5º, I (Título Eleitor - DV)', 'TITULO_ELEITOR', 1, isValidTituloEleitor);
       addMatches(/\b(?:PIS\/PASEP|PIS|PASEP|NIT)\s*(?:n[º°]?|:)?\s*(\d{3}\.?\d{5}\.?\d{2}-?\d|\d{11})\b/gi, 'docs_dv', 'personal', 'Art. 5º, I (PIS/PASEP - DV)', 'PIS', 1, isValidPIS);
@@ -1115,44 +1421,28 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       addMatches(/\b(?:CNS|Cartão\s+(?:Nacional\s+de\s+)?Saúde|SUS)\s*(?:n[º°]?|:)?\s*(\d{3}\s*\d{4}\s*\d{4}\s*\d{4}|\d{15})\b/gi, 'cns', 'sensitive', 'Art. 5º, II (CNS - Saúde)', 'CNS', 1, isValidCNS);
       addMatches(/[-+]?(?:[1-8]?\d(?:\.\d{4,7})|90(?:\.0+))\s*,\s*[-+]?(?:180(?:\.0+)|(?:1[0-7]\d|\d{1,2})(?:\.\d{4,7}))/g, 'geo_coord', 'personal', 'Art. 5º, I (Geolocalização)', 'GEO_COORD');
 
-      // 2. RG
       addMatches(/\b(?:RG|Identidade|C\.?I\.?)\s*(?:n[º°]?|:)?\s*([A-Z]{0,2}-?\d{1,3}(?:\.\d{3}){1,2}-?[\dXx]?|\d{6,10}-?[\dXx]?)/gi, 'rg', 'personal', 'Art. 5º, I (Dado Pessoal)', 'RG', 1);
-
-      // 3. Email
       addMatches(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, 'email', 'personal', 'Art. 5º, I (Dado Pessoal)', 'EMAIL');
-
-      // 4. Phone
       addMatches(/(?:\+55\s?)?(?:\(\d{2}\)\s?|\b\d{2}\s)(?:9\d{4}|\d{4})-?\d{4}\b/g, 'phone', 'personal', 'Art. 5º, I (Dado Pessoal)', 'TELEFONE');
-
-      // 5. CEP & Address
       addMatches(/\b\d{5}-\d{3}\b/g, 'address', 'personal', 'Art. 5º, I (Dado Pessoal)', 'CEP');
       addMatches(/\b(?:Rua|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada)\s+[A-Za-zÁÉÍÓÚÂÊÔÃÕÇáéíóúâêôãõç][^.\n;]{3,110}?(?=(?:,\s*(?:CEP|telefone|celular|e-?mail|CPF)|[.\n;]|$))/gi, 'address', 'personal', 'Art. 5º, I (Dado Pessoal)', 'ENDERECO');
 
-      // 6. Bank / PIX
       addMatches(/\b(?:Agência|Ag\.?)\s*(?:n[º°]?|:)?\s*\d{3,5}(?:-\d)?\b/gi, 'bank', 'personal', 'Art. 5º, I (Dado Pessoal)', 'AGENCIA');
       addMatches(/\b(?:Conta(?:\s+Corrente|\s+Poupança)?|C\/C|C\/P)\s*(?:n[º°]?|:)?\s*\d{4,12}(?:-[\dXx])?\b/gi, 'bank', 'personal', 'Art. 5º, I (Dado Pessoal)', 'CONTA');
       addMatches(/(?:chave\s+PIX\s*(?::|é|n[º°]?)?\s*)([^\s,;]+)/gi, 'bank', 'personal', 'Art. 5º, I (Dado Pessoal)', 'PIX', 1);
 
-      // 7. Birthdate
       addMatches(/(?:nascid[oa]\s+em|data\s+de\s+nascimento\s*:?)\s*(\d{2}\/\d{2}\/\d{4})/gi, 'birthdate', 'personal', 'Art. 5º, I (Dado Pessoal)', 'DATA_NASC', 1);
-
-      // 8. Vehicle Plate
       addMatches(/(?:placa\s*(?:n[º°]?|:)?\s*)([A-Z]{3}-?\d[A-Z0-9]\d{2})\b/gi, 'plate', 'personal', 'Art. 5º, I (Dado Pessoal)', 'PLACA', 1);
-
-      // 8b. Matrícula / SIAPE / PIS / CNH
       addMatches(/\b(?:matrícula\s+SIAPE|SIAPE|matrícula|PIS\/PASEP|PIS|CNH)\s*(?:n[º°]?|:)?\s*([\d.\/-]{5,18})\b/gi, 'matricula', 'personal', 'Art. 5º, I (Dado Pessoal)', 'MATRICULA', 1);
 
-      // 8c. Matrícula Discente UFOP (Somente quando Perfil adaptado à UFOP ativo)
       if (state.isUfop) {
         addMatches(/\b(?:matrícula\s*(?:n[º°]?|:)?\s*)?(\d{2}\.[12]\.\d{4})\b/gi, 'matricula_discente', 'personal', 'Art. 5º, I (Matrícula Discente)', 'MATRICULA_UFOP', 1);
       }
 
-      // 8d. Assinatura Eletrônica SEI e Códigos Verificador / CRC
       addMatches(/Documento\s+assinado\s+eletronicamente\s+por\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][A-Za-záéíóúâêôãõç]+(?:\s+(?:dos|das|da|de|do|e|[A-ZÁÉÍÓÚÂÊÔÃÕÇ][A-Za-záéíóúâêôãõç]+)){1,6})/g, 'sei_signature', 'process', 'Signatário Eletrônico SEI', 'SIGNATARIO_SEI', 1);
       addMatches(/(?:código\s+verificador\s*(?::|n[º°]?)?\s*)(\d{6,10})\b/gi, 'sei_verificador', 'process', 'Código Verificador SEI', 'VERIFICADOR_SEI', 1);
       addMatches(/(?:código\s+CRC\s*(?::|n[º°]?)?\s*)([A-F0-9]{6,12})\b/gi, 'sei_verificador', 'process', 'Código CRC SEI', 'CRC_SEI', 1);
 
-      // 9. Contextual Names
       addMatches(/(?:Reclamante|Reclamado|Autor(?:\(a\)|a)?|Réu|Ré|Requerente|Requerido|Servidor(?:\(a\)|a)?(?:\s+(?:Investigad(?:o|\(a\)|a)|Interessad(?:o|\(a\)|a)))?|Interessad(?:o|\(a\)|a)|Discente|Alun(?:o|\(a\)|a)|Bolsista|Declarante|Testemunha|Vítima|Menor|Paciente|Investigad(?:o|\(a\)|a)|Perit(?:o|\(a\)|a))\s*:\s*([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+(?:\s+(?:dos|das|da|de|do|e|[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+)){1,6})/g, 'names_auto', 'personal', 'Art. 5º, I (Dado Pessoal)', 'NOME', 1);
       addMatches(/\b(?:Dr\.|Dra\.|Sr\.|Sra\.)\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+(?:\s+(?:dos|das|da|de|do|e|[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+)){1,5})/g, 'names_auto', 'personal', 'Art. 5º, I (Dado Pessoal)', 'NOME', 1);
 
@@ -1165,21 +1455,16 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         });
       }
 
-      // 10. Sensitive Health Data
       addMatches(/\bCID(?:-?10)?\s*[A-Z]\d{2}(?:\.\d{1,2})?(?:\s*\([^)]+\))?/gi, 'sensitive_health', 'sensitive', 'Art. 5º, II (Dado Sensível - Saúde)', 'DADO_SAUDE');
       addMatches(/\b(?:tratamento\s+psiquiátrico|episódio\s+depressivo|transtorno\s+bipolar|soropositivo|laudo\s+médico\s+pericial|atestado\s+médico)\b/gi, 'sensitive_health', 'sensitive', 'Art. 5º, II (Dado Sensível - Saúde)', 'DADO_SAUDE');
 
-      // 11. Sensitive Other
       addMatches(/\b(?:filiação\s+ao\s+sindicato|filiado\s+ao\s+sindicato|dados\s+biométricos|biometria\s+facial|impressão\s+digital|origem\s+racial|convicção\s+religiosa|orientação\s+sexual)\b/gi, 'sensitive_other', 'sensitive', 'Art. 5º, II (Dado Sensível)', 'DADO_SENSIVEL');
 
-      // 12. OAB
       addMatches(/\bOAB\/[A-Z]{2}\s*\d{3,7}(?:-[A-Z])?\b/g, 'oab', 'process', 'Identificador Profissional', 'OAB');
 
-      // 13. Process Numbers (CNJ & SEI)
       addMatches(/\b\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}\b/g, 'process_num', 'process', 'Nº Processo CNJ', 'PROCESSO_CNJ');
       addMatches(/\b\d{5}\.\d{6}\/\d{4}-\d{2}\b/g, 'process_num', 'process', 'Nº Processo SEI', 'PROCESSO_SEI');
 
-      // 13b. Manual Text Redactions
       state.manualTextTerms.forEach(item => {
         if (!item || !item.raw || item.raw.trim().length < 1) return;
         const re = new RegExp(escapeRegExp(item.raw.trim()), 'gi');
@@ -1198,7 +1483,6 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         }
       });
 
-      // 14. Custom Terms
       if (enabledCats.has('custom') && state.customTerms.trim()) {
         const terms = state.customTerms
           .split(/[\n,;]+/)
@@ -1345,7 +1629,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         headerBadge.textContent = 'UFOP';
         headerSubtitle.textContent = 'Universidade Federal de Ouro Preto • Processos sigilosos e restritos (Lei nº 13.709/2018)';
         pageTitle.textContent = 'Anonimizador LGPD — UFOP';
-        lblSample1.textContent = 'Exemplo UFOP (PROGEP / SIASS)';
+        lblSample1.textContent = 'Clique aqui para ver um exemplo (UFOP)';
         lblSample2.textContent = 'Exemplo UFOP (Discente / PRACE)';
         customTermsInput.placeholder = 'Ex: Fulano Fictício Exemplo\nSIAPE 0000000\nMatrícula 21.2.9999';
       } else {
@@ -1353,9 +1637,9 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         ufopLogo.classList.remove('flex');
         genericLogo.classList.remove('hidden');
         headerBadge.textContent = 'LGPD • LAI • CGU';
-        headerSubtitle.textContent = 'Tratamento de dados pessoais e sensíveis em processos administrativos e judiciais (Lei nº 13.709/2018)';
+        headerSubtitle.textContent = 'Tratamento de dados pessoais e sensíveis, compressão e edição de PDFs e imagens (100% local)';
         pageTitle.textContent = 'Anonimizador LGPD — Tratamento de Documentos e Processos';
-        lblSample1.textContent = 'Exemplo Processo Administrativo (Saúde)';
+        lblSample1.textContent = 'Clique aqui para ver um exemplo';
         lblSample2.textContent = 'Exemplo Parecer Social / Sigiloso';
         customTermsInput.placeholder = 'Ex: Fulano Fictício Exemplo\nSIAPE 0000000\nProtocolo 12345';
       }
@@ -1545,7 +1829,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
     function renderOutputHtml(text, matches) {
       const container = document.getElementById('outputPreview');
       if (!text) {
-        container.innerHTML = '<span class="text-slate-400 italic">O resultado anonimizado aparecerá aqui.</span>';
+        container.innerHTML = '<span class="text-slate-400 italic">O resultado anonimizado aparecerá aqui assim que você colar um texto, abrir um arquivo ou clicar no botão de exemplo.</span>';
         return;
       }
 
@@ -1623,8 +1907,31 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
     }
 
     // =========================================================================
-    // 8. TABS, MODALS, TOASTS & DOWNLOADS
+    // 8. TABS, MODALS, TOASTS & PDF HELPERS
     // =========================================================================
+    function switchSuiteTab(target) {
+      const isAnon = target === 'anon';
+      const tabAnon = document.getElementById('suiteTabAnon');
+      const tabStudio = document.getElementById('suiteTabStudio');
+      const viewAnon = document.getElementById('suiteViewAnon');
+      const viewStudio = document.getElementById('suiteViewStudio');
+
+      tabAnon.setAttribute('aria-selected', isAnon ? 'true' : 'false');
+      tabStudio.setAttribute('aria-selected', !isAnon ? 'true' : 'false');
+
+      if (isAnon) {
+        tabAnon.className = 'suite-tab inline-flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition shrink-0';
+        tabStudio.className = 'suite-tab inline-flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold text-white/90 hover:bg-white/15 transition shrink-0';
+        viewAnon.classList.remove('hidden');
+        viewStudio.classList.add('hidden');
+      } else {
+        tabStudio.className = 'suite-tab inline-flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition shrink-0';
+        tabAnon.className = 'suite-tab inline-flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold text-white/90 hover:bg-white/15 transition shrink-0';
+        viewStudio.classList.remove('hidden');
+        viewAnon.classList.add('hidden');
+      }
+    }
+
     function setTab(tab) {
       state.tab = tab;
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -1690,12 +1997,29 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       toastTimer = setTimeout(() => {
         toast.classList.add('hidden');
         toast.classList.remove('flex');
-      }, 3200);
+      }, 3400);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 KB';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
     }
 
     function downloadFile(filename, content, mimeType = 'text/plain;charset=utf-8') {
       const payload = mimeType.startsWith('text/plain') ? '\uFEFF' + content : content;
       const blob = new Blob([payload], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadBlob(filename, blob) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -1722,6 +2046,65 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       document.body.removeChild(ta);
     }
 
+    function configurePdfJsWorker() {
+      if (!window.pdfjsLib) return;
+      const workerUrl = (window.PDFJS_WORKER_URLS && window.PDFJS_WORKER_URLS[0]) || 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+    }
+
+    async function getPdfDocumentSafe(arrayBuffer) {
+      const dataCopy = new Uint8Array(arrayBuffer.slice(0));
+      try {
+        configurePdfJsWorker();
+        return await window.pdfjsLib.getDocument({ data: dataCopy }).promise;
+      } catch (e) {
+        return await window.pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer.slice(0)), disableWorker: true }).promise;
+      }
+    }
+
+    async function loadPdfArrayBufferIntoAnonymizer(arrayBuffer, cleanFileName) {
+      if (window.ensurePdfLibraries) await window.ensurePdfLibraries();
+      if (!window.pdfjsLib) {
+        showToast('Biblioteca de leitura PDF não carregada.');
+        return;
+      }
+      state.pdfBytes = arrayBuffer.slice(0);
+      state.pdfFileName = cleanFileName.replace(/\.pdf$/i, '');
+      state.manualPdfBoxes = {};
+      const btn = document.getElementById('btnOpenPdfRedactor');
+      if (btn) {
+        btn.classList.remove('hidden');
+        btn.classList.add('inline-flex');
+      }
+      const pdf = await getPdfDocumentSafe(arrayBuffer);
+      const pagesText = [];
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        let pageStr = '';
+        let lastY = null;
+        content.items.forEach(item => {
+          const y = item.transform ? item.transform[5] : null;
+          if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+            pageStr += '\n';
+          } else if (pageStr && !pageStr.endsWith('\n') && !pageStr.endsWith(' ')) {
+            pageStr += ' ';
+          }
+          pageStr += item.str;
+          if (item.hasEOL) pageStr += '\n';
+          lastY = y;
+        });
+        pagesText.push(pageStr.trim());
+      }
+      const fullText = pagesText.filter(Boolean).join('\n\n');
+      state.text = fullText || '[PDF digitalizado sem camada de texto selecionável — utilize o botão "Tarjar PDF Visualmente" acima para aplicar tarjas manuais diretamente nas páginas e clique em "Baixar .PDF".]';
+      state.ignoredKeys.clear();
+      document.getElementById('sourceText').value = state.text;
+      switchSuiteTab('anon');
+      processAndRender();
+      showToast(`PDF "${cleanFileName}" carregado no Anonimizador LGPD!`);
+    }
+
     // =========================================================================
     // 9. EVENT LISTENERS & INIT
     // =========================================================================
@@ -1737,6 +2120,10 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         });
       }
       if (window.lucide) window.lucide.createIcons();
+
+      // Suite Navigation Tabs
+      document.getElementById('suiteTabAnon').addEventListener('click', () => switchSuiteTab('anon'));
+      document.getElementById('suiteTabStudio').addEventListener('click', () => switchSuiteTab('studio'));
 
       // Accessibility Controls (eMAG)
       document.getElementById('btnHighContrast').addEventListener('click', () => {
@@ -1852,7 +2239,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         state.ignoredKeys.clear();
         sourceEl.value = state.text;
         processAndRender();
-        showToast('Exemplo de processo administrativo carregado.');
+        showToast('Exemplo de documento carregado.');
       });
 
       document.getElementById('btnSamplePad').addEventListener('click', () => {
@@ -1896,54 +2283,18 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         }
 
         if (isPdf) {
+          showToast('Preparando leitura do PDF localmente...');
+          if (window.ensurePdfLibraries) {
+            await window.ensurePdfLibraries();
+          }
           if (!window.pdfjsLib) {
-            showToast('Biblioteca de leitura PDF não carregada. Verifique a conexão.');
+            showToast('Não foi possível carregar o leitor de PDF. Verifique sua internet e tente novamente.');
             e.target.value = '';
             return;
           }
           try {
-            showToast('Extraindo texto do PDF localmente...');
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
             const arrayBuffer = await file.arrayBuffer();
-            state.pdfBytes = arrayBuffer.slice(0);
-            state.pdfFileName = file.name.replace(/\.pdf$/i, '');
-            state.manualPdfBoxes = {};
-            updatePdfRedactorBtn();
-            const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
-            const pagesText = [];
-            for (let p = 1; p <= pdf.numPages; p++) {
-              const page = await pdf.getPage(p);
-              const content = await page.getTextContent();
-              let pageStr = '';
-              let lastY = null;
-              content.items.forEach(item => {
-                const y = item.transform ? item.transform[5] : null;
-                if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
-                  pageStr += '\n';
-                } else if (pageStr && !pageStr.endsWith('\n') && !pageStr.endsWith(' ')) {
-                  pageStr += ' ';
-                }
-                pageStr += item.str;
-                if (item.hasEOL) pageStr += '\n';
-                lastY = y;
-              });
-              pagesText.push(pageStr.trim());
-            }
-            const fullText = pagesText.filter(Boolean).join('\n\n');
-            if (!fullText) {
-              state.text = '[PDF digitalizado sem camada de texto selecionável — utilize o botão "Tarjar PDF Visualmente" acima para aplicar tarjas manuais diretamente nas páginas e clique em "Baixar .PDF".]';
-              state.ignoredKeys.clear();
-              sourceEl.value = state.text;
-              processAndRender();
-              showToast('PDF sem camada de texto (imagem). Use "Tarjar PDF Visualmente" acima.');
-              e.target.value = '';
-              return;
-            }
-            state.text = fullText;
-            state.ignoredKeys.clear();
-            sourceEl.value = state.text;
-            processAndRender();
-            showToast(`PDF "${file.name}" (${pdf.numPages} pág.) extraído localmente.`);
+            await loadPdfArrayBufferIntoAnonymizer(arrayBuffer, file.name);
           } catch (err) {
             showToast('Erro ao processar o PDF localmente.');
           }
@@ -2003,8 +2354,11 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
           showToast('Não há texto ou PDF para exportar.');
           return;
         }
+        if (window.ensurePdfLibraries) {
+          await window.ensurePdfLibraries();
+        }
         if (!window.jspdf || !window.jspdf.jsPDF) {
-          showToast('Biblioteca de geração PDF não carregada.');
+          showToast('Biblioteca de geração PDF não carregada. Verifique sua internet.');
           return;
         }
         const { jsPDF } = window.jspdf;
@@ -2014,8 +2368,7 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         if (state.pdfBytes && window.pdfjsLib) {
           try {
             showToast('Gerando PDF com formatação original e tarjas irreversíveis...');
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-            const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(state.pdfBytes.slice(0)) }).promise;
+            const pdf = await getPdfDocumentSafe(state.pdfBytes);
 
             const uniqueRules = [];
             const seenRaw = new Set();
@@ -2616,12 +2969,14 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       pdfCanvas.addEventListener('touchend', endBoxDraw);
 
       document.getElementById('btnOpenPdfRedactor').addEventListener('click', async () => {
+        if (window.ensurePdfLibraries) {
+          await window.ensurePdfLibraries();
+        }
         if (!state.pdfBytes || !window.pdfjsLib) {
           showToast('Abra primeiro um arquivo .PDF para usar o tarjamento visual.');
           return;
         }
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        pdfEditorDoc = await window.pdfjsLib.getDocument({ data: new Uint8Array(state.pdfBytes.slice(0)) }).promise;
+        pdfEditorDoc = await getPdfDocumentSafe(state.pdfBytes);
         openAccessibleModal(pdfRedactorModal, document.getElementById('btnClosePdfRedactor'));
         await renderPdfEditorPage(1);
       });
@@ -2653,6 +3008,547 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         if (e.key === 'Escape') {
           [modal, pseudoModal, restoreModal, pdfRedactorModal].forEach(mEl => closeAccessibleModal(mEl));
         }
+      });
+
+      // =====================================================================
+      // 10. ESTÚDIO PDF & IMAGENS (100% CLIENT-SIDE)
+      // =========================================================================
+      const studioState = {
+        compressBytes: null,
+        compressName: '',
+        compressOrigSize: 0,
+        compressedBlob: null,
+        compressedBytes: null,
+        pages: [], // { id, fileName, pageIndex, rotation, label }
+        pdfDocsCache: {}, // fileName -> ArrayBuffer
+        images: [], // { id, name, origSize, imgEl, rotation, redactions: [{x,y,w,h}], processedBlob }
+        activeImgIdx: 0
+      };
+
+      // Sub-tool switcher
+      document.querySelectorAll('.studio-tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tool = btn.dataset.studioTool;
+          document.querySelectorAll('.studio-tool-btn').forEach(b => {
+            const active = b.dataset.studioTool === tool;
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+            b.className = active
+              ? 'studio-tool-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white shadow-sm transition'
+              : 'studio-tool-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 transition';
+          });
+          ['pdf-compress', 'pdf-organize', 'image-studio'].forEach(id => {
+            const sec = document.getElementById('studioTool-' + id);
+            if (sec) sec.classList.toggle('hidden', id !== tool);
+          });
+        });
+      });
+
+      // A. COMPRIMIR PDF
+      document.getElementById('studioPdfInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (window.ensurePdfLibraries) await window.ensurePdfLibraries();
+        if (!window.pdfjsLib) {
+          showToast('Leitor de PDF indisponível. Verifique a conexão.');
+          e.target.value = '';
+          return;
+        }
+        try {
+          const buf = await file.arrayBuffer();
+          const pdf = await getPdfDocumentSafe(buf);
+          studioState.compressBytes = buf;
+          studioState.compressName = file.name.replace(/\.pdf$/i, '');
+          studioState.compressOrigSize = file.size;
+          studioState.compressedBlob = null;
+          studioState.compressedBytes = null;
+
+          document.getElementById('compressOrigName').textContent = file.name;
+          document.getElementById('compressOrigMeta').textContent = `${pdf.numPages} ${pdf.numPages === 1 ? 'página' : 'páginas'} • ${formatBytes(file.size)}`;
+          document.getElementById('compressResultSize').textContent = 'Pronto para comprimir';
+          document.getElementById('compressSavingsBadge').textContent = 'Escolha o nível e clique em Comprimir PDF Agora';
+          document.getElementById('btnDownloadCompressedPdf').classList.add('hidden');
+          document.getElementById('btnSendCompressedToAnon').classList.add('hidden');
+          document.getElementById('studioCompressEmpty').classList.add('hidden');
+          document.getElementById('studioCompressPanel').classList.remove('hidden');
+        } catch (err) {
+          showToast('Erro ao ler o PDF selecionado.');
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('btnRunPdfCompress').addEventListener('click', async () => {
+        if (!studioState.compressBytes) return;
+        if (window.ensurePdfLibraries) await window.ensurePdfLibraries();
+        if (!window.pdfjsLib || !window.jspdf || !window.jspdf.jsPDF) {
+          showToast('Bibliotecas PDF indisponíveis.');
+          return;
+        }
+        const preset = document.getElementById('compressPresetSelect').value;
+        const grayscale = document.getElementById('compressGrayscaleCheck').checked;
+        const cfg = preset === 'high'
+          ? { scale: 1.18, quality: 0.55 }
+          : preset === 'low'
+            ? { scale: 2.08, quality: 0.85 }
+            : { scale: 1.6, quality: 0.72 };
+
+        try {
+          showToast('Comprimindo páginas do PDF localmente...');
+          const pdf = await getPdfDocumentSafe(studioState.compressBytes);
+          const { jsPDF } = window.jspdf;
+          let outDoc = null;
+
+          for (let p = 1; p <= pdf.numPages; p++) {
+            const page = await pdf.getPage(p);
+            const viewport = page.getViewport({ scale: cfg.scale });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.floor(viewport.width);
+            canvas.height = Math.floor(viewport.height);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport }).promise;
+
+            if (grayscale) {
+              const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              const d = imgData.data;
+              for (let i = 0; i < d.length; i += 4) {
+                const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                d[i] = d[i + 1] = d[i + 2] = gray;
+              }
+              ctx.putImageData(imgData, 0, 0);
+            }
+
+            const pageWmm = (viewport.width / cfg.scale) * 0.352778;
+            const pageHmm = (viewport.height / cfg.scale) * 0.352778;
+            const orientation = pageWmm > pageHmm ? 'landscape' : 'portrait';
+            if (!outDoc) {
+              outDoc = new jsPDF({ orientation, unit: 'mm', format: [pageWmm, pageHmm], compress: true });
+            } else {
+              outDoc.addPage([pageWmm, pageHmm], orientation);
+            }
+            const jpegData = canvas.toDataURL('image/jpeg', cfg.quality);
+            outDoc.addImage(jpegData, 'JPEG', 0, 0, pageWmm, pageHmm, undefined, 'FAST');
+          }
+
+          const outBuf = outDoc.output('arraybuffer');
+          const outBlob = new Blob([outBuf], { type: 'application/pdf' });
+          studioState.compressedBlob = outBlob;
+          studioState.compressedBytes = outBuf;
+
+          const newSize = outBlob.size;
+          const diffPct = Math.round((1 - newSize / studioState.compressOrigSize) * 100);
+          document.getElementById('compressResultSize').textContent = `${formatBytes(newSize)} (antes: ${formatBytes(studioState.compressOrigSize)})`;
+          document.getElementById('compressSavingsBadge').textContent = diffPct > 0
+            ? `Redução de ${diffPct}% no tamanho do arquivo`
+            : 'Arquivo já estava altamente otimizado';
+
+          document.getElementById('btnDownloadCompressedPdf').classList.remove('hidden');
+          document.getElementById('btnSendCompressedToAnon').classList.remove('hidden');
+          showToast('Compressão concluída!');
+        } catch (err) {
+          showToast('Erro ao comprimir o PDF.');
+        }
+      });
+
+      document.getElementById('btnDownloadCompressedPdf').addEventListener('click', () => {
+        if (!studioState.compressedBlob) return;
+        downloadBlob(`${studioState.compressName}_comprimido.pdf`, studioState.compressedBlob);
+      });
+
+      document.getElementById('btnSendCompressedToAnon').addEventListener('click', async () => {
+        if (!studioState.compressedBytes) return;
+        await loadPdfArrayBufferIntoAnonymizer(studioState.compressedBytes, `${studioState.compressName}_comprimido.pdf`);
+      });
+
+      // B. JUNTAR, DIVIDIR E GIRAR PDF
+      function renderStudioPagesGrid() {
+        const grid = document.getElementById('studioPagesGrid');
+        const empty = document.getElementById('studioPagesEmpty');
+        const ws = document.getElementById('studioPagesWorkspace');
+        document.getElementById('studioPagesSummary').textContent = `${studioState.pages.length} ${studioState.pages.length === 1 ? 'página na fila' : 'páginas na fila'}`;
+
+        if (studioState.pages.length === 0) {
+          empty.classList.remove('hidden');
+          ws.classList.add('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+        ws.classList.remove('hidden');
+
+        grid.innerHTML = studioState.pages.map((pg, idx) => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col justify-between gap-2 text-xs">
+            <div>
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-bold text-[10px]">Pág. ${idx + 1}</span>
+                <span class="text-[10px] font-semibold text-indigo-700">Rotação: ${pg.rotation}°</span>
+              </div>
+              <div class="font-semibold text-slate-800 truncate" title="${escapeHtml(pg.fileName)}">${escapeHtml(pg.fileName)}</div>
+              <div class="text-[11px] text-slate-500">Folha original #${pg.pageIndex + 1}</div>
+            </div>
+            <div class="flex items-center justify-between gap-1 pt-2 border-t border-slate-200">
+              <button type="button" data-pg-act="left" data-pg-idx="${idx}" title="Mover para antes" class="px-2 py-1 rounded bg-white border border-slate-300 hover:bg-slate-100 font-bold">←</button>
+              <button type="button" data-pg-act="right" data-pg-idx="${idx}" title="Mover para depois" class="px-2 py-1 rounded bg-white border border-slate-300 hover:bg-slate-100 font-bold">→</button>
+              <button type="button" data-pg-act="rotate" data-pg-idx="${idx}" title="Girar 90°" class="px-2 py-1 rounded bg-white border border-slate-300 hover:bg-slate-100 font-semibold">↻ 90°</button>
+              <button type="button" data-pg-act="del" data-pg-idx="${idx}" title="Remover página" class="px-2 py-1 rounded bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 font-bold">✕</button>
+            </div>
+          </div>
+        `).join('');
+
+        grid.querySelectorAll('[data-pg-act]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const act = btn.dataset.pgAct;
+            const i = parseInt(btn.dataset.pgIdx, 10);
+            if (act === 'left' && i > 0) {
+              [studioState.pages[i - 1], studioState.pages[i]] = [studioState.pages[i], studioState.pages[i - 1]];
+            } else if (act === 'right' && i < studioState.pages.length - 1) {
+              [studioState.pages[i + 1], studioState.pages[i]] = [studioState.pages[i], studioState.pages[i + 1]];
+            } else if (act === 'rotate') {
+              studioState.pages[i].rotation = (studioState.pages[i].rotation + 90) % 360;
+            } else if (act === 'del') {
+              studioState.pages.splice(i, 1);
+            }
+            renderStudioPagesGrid();
+          });
+        });
+      }
+
+      document.getElementById('studioMergeInput').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        if (window.ensurePdfLibraries) await window.ensurePdfLibraries();
+        if (!window.PDFLib) {
+          showToast('Biblioteca de edição PDF (pdf-lib) não carregada.');
+          e.target.value = '';
+          return;
+        }
+        try {
+          for (const f of files) {
+            const buf = await f.arrayBuffer();
+            const doc = await window.PDFLib.PDFDocument.load(buf);
+            const key = `${f.name}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            studioState.pdfDocsCache[key] = buf;
+            const total = doc.getPageCount();
+            for (let p = 0; p < total; p++) {
+              studioState.pages.push({
+                docKey: key,
+                fileName: f.name,
+                pageIndex: p,
+                rotation: 0
+              });
+            }
+          }
+          renderStudioPagesGrid();
+          showToast(`${files.length} PDF(s) adicionado(s) à fila.`);
+        } catch (err) {
+          showToast('Erro ao carregar PDF(s) para organização.');
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('btnClearStudioPages').addEventListener('click', () => {
+        studioState.pages = [];
+        studioState.pdfDocsCache = {};
+        renderStudioPagesGrid();
+      });
+
+      document.getElementById('btnApplyPageRange').addEventListener('click', () => {
+        const raw = document.getElementById('studioPageRangeInput').value.trim();
+        if (!raw || studioState.pages.length === 0) return;
+        const selectedIndices = new Set();
+        raw.split(',').forEach(part => {
+          const m = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+          if (m) {
+            const start = parseInt(m[1], 10);
+            const end = m[2] ? parseInt(m[2], 10) : start;
+            for (let k = Math.min(start, end); k <= Math.max(start, end); k++) {
+              if (k >= 1 && k <= studioState.pages.length) selectedIndices.add(k - 1);
+            }
+          }
+        });
+        if (selectedIndices.size === 0) {
+          showToast('Intervalo inválido. Use o formato ex: 1-3, 5');
+          return;
+        }
+        studioState.pages = studioState.pages.filter((_, idx) => selectedIndices.has(idx));
+        document.getElementById('studioPageRangeInput').value = '';
+        renderStudioPagesGrid();
+        showToast(`${studioState.pages.length} página(s) mantida(s).`);
+      });
+
+      async function buildMergedPdfBytes() {
+        if (window.ensurePdfLibraries) await window.ensurePdfLibraries();
+        if (!window.PDFLib || studioState.pages.length === 0) return null;
+        const outPdf = await window.PDFLib.PDFDocument.create();
+        const loadedDocs = {};
+        for (const item of studioState.pages) {
+          if (!loadedDocs[item.docKey]) {
+            loadedDocs[item.docKey] = await window.PDFLib.PDFDocument.load(studioState.pdfDocsCache[item.docKey]);
+          }
+          const [copiedPage] = await outPdf.copyPages(loadedDocs[item.docKey], [item.pageIndex]);
+          if (item.rotation) {
+            const curRot = copiedPage.getRotation().angle || 0;
+            copiedPage.setRotation(window.PDFLib.degrees((curRot + item.rotation) % 360));
+          }
+          outPdf.addPage(copiedPage);
+        }
+        return await outPdf.save();
+      }
+
+      document.getElementById('btnExportMergedPdf').addEventListener('click', async () => {
+        try {
+          const bytes = await buildMergedPdfBytes();
+          if (!bytes) return;
+          const dateStr = new Date().toISOString().slice(0, 10);
+          downloadBlob(`documento_unificado_${dateStr}.pdf`, new Blob([bytes], { type: 'application/pdf' }));
+          showToast('PDF unificado baixado!');
+        } catch (err) {
+          showToast('Erro ao gerar PDF unificado.');
+        }
+      });
+
+      document.getElementById('btnSendMergedToAnon').addEventListener('click', async () => {
+        try {
+          const bytes = await buildMergedPdfBytes();
+          if (!bytes) return;
+          await loadPdfArrayBufferIntoAnonymizer(bytes.buffer, 'documento_unificado.pdf');
+        } catch (err) {
+          showToast('Erro ao enviar PDF para o Anonimizador.');
+        }
+      });
+
+      // C. COMPRIMIR, TARJAR E CONVERTER IMAGENS
+      const imgCanvas = document.getElementById('studioImgCanvas');
+      const imgCtx = imgCanvas.getContext('2d');
+      let imgDrawing = false;
+      let imgDrawStart = null;
+      let imgDrawCurr = null;
+
+      function renderActiveStudioImage() {
+        const item = studioState.images[studioState.activeImgIdx];
+        if (!item) return;
+
+        const maxDim = parseInt(document.getElementById('imgMaxDimSelect').value, 10) || 0;
+        const quality = parseInt(document.getElementById('imgQualityRange').value, 10) / 100;
+        const mime = document.getElementById('imgFormatSelect').value;
+        const gray = document.getElementById('imgGrayscaleCheck').checked;
+
+        const rot = item.rotation % 360;
+        const swap = rot === 90 || rot === 270;
+        let w = swap ? item.imgEl.naturalHeight : item.imgEl.naturalWidth;
+        let h = swap ? item.imgEl.naturalWidth : item.imgEl.naturalHeight;
+
+        if (maxDim > 0 && Math.max(w, h) > maxDim) {
+          const ratio = maxDim / Math.max(w, h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+
+        imgCanvas.width = w;
+        imgCanvas.height = h;
+        imgCtx.save();
+        imgCtx.fillStyle = '#FFFFFF';
+        imgCtx.fillRect(0, 0, w, h);
+        imgCtx.translate(w / 2, h / 2);
+        imgCtx.rotate((rot * Math.PI) / 180);
+        const drawW = swap ? h : w;
+        const drawH = swap ? w : h;
+        imgCtx.drawImage(item.imgEl, -drawW / 2, -drawH / 2, drawW, drawH);
+        imgCtx.restore();
+
+        if (gray) {
+          const idata = imgCtx.getImageData(0, 0, w, h);
+          const d = idata.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            d[i] = d[i + 1] = d[i + 2] = g;
+          }
+          imgCtx.putImageData(idata, 0, 0);
+        }
+
+        // Permanent black redactions
+        imgCtx.fillStyle = '#0F172A';
+        item.redactions.forEach(b => {
+          imgCtx.fillRect(b.x * w, b.y * h, b.w * w, b.h * h);
+        });
+
+        // Export blob for size estimation
+        imgCanvas.toBlob((blob) => {
+          if (blob) {
+            item.processedBlob = blob;
+            document.getElementById('imgStatsBox').textContent = `Original: ${formatBytes(item.origSize)} → Otimizado: ${formatBytes(blob.size)} (${w}×${h}px)`;
+          }
+        }, mime, quality);
+
+        // Active drag box preview
+        if (imgDrawing && imgDrawStart && imgDrawCurr) {
+          const rx = Math.min(imgDrawStart.x, imgDrawCurr.x);
+          const ry = Math.min(imgDrawStart.y, imgDrawCurr.y);
+          const rw = Math.abs(imgDrawCurr.x - imgDrawStart.x);
+          const rh = Math.abs(imgDrawCurr.y - imgDrawStart.y);
+          imgCtx.fillStyle = 'rgba(15, 23, 42, 0.6)';
+          imgCtx.strokeStyle = '#0EA5E9';
+          imgCtx.lineWidth = 2;
+          imgCtx.fillRect(rx, ry, rw, rh);
+          imgCtx.strokeRect(rx, ry, rw, rh);
+        }
+      }
+
+      function renderImgThumbs() {
+        const bar = document.getElementById('imgThumbsBar');
+        bar.innerHTML = studioState.images.map((im, idx) => `
+          <button type="button" data-img-idx="${idx}" class="px-2.5 py-1 rounded-md text-[11px] font-semibold border transition ${idx === studioState.activeImgIdx ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'}">
+            ${idx + 1}. ${escapeHtml(im.name.slice(0, 14))}
+          </button>
+        `).join('');
+        bar.querySelectorAll('[data-img-idx]').forEach(b => {
+          b.addEventListener('click', () => {
+            studioState.activeImgIdx = parseInt(b.dataset.imgIdx, 10);
+            renderImgThumbs();
+            renderActiveStudioImage();
+          });
+        });
+      }
+
+      document.getElementById('studioImgInput').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        for (const f of files) {
+          const url = URL.createObjectURL(f);
+          const img = new Image();
+          await new Promise((res) => {
+            img.onload = () => res();
+            img.onerror = () => res();
+            img.src = url;
+          });
+          if (img.naturalWidth > 0) {
+            studioState.images.push({
+              name: f.name,
+              origSize: f.size,
+              imgEl: img,
+              rotation: 0,
+              redactions: [],
+              processedBlob: null
+            });
+          }
+        }
+        if (studioState.images.length > 0) {
+          studioState.activeImgIdx = studioState.images.length - 1;
+          document.getElementById('studioImgEmpty').classList.add('hidden');
+          document.getElementById('studioImgWorkspace').classList.remove('hidden');
+          renderImgThumbs();
+          renderActiveStudioImage();
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('imgQualityRange').addEventListener('input', (e) => {
+        document.getElementById('imgQualityLabel').textContent = e.target.value + '%';
+        renderActiveStudioImage();
+      });
+      document.getElementById('imgMaxDimSelect').addEventListener('change', renderActiveStudioImage);
+      document.getElementById('imgFormatSelect').addEventListener('change', renderActiveStudioImage);
+      document.getElementById('imgGrayscaleCheck').addEventListener('change', renderActiveStudioImage);
+
+      document.getElementById('btnImgRotate').addEventListener('click', () => {
+        const item = studioState.images[studioState.activeImgIdx];
+        if (!item) return;
+        item.rotation = (item.rotation + 90) % 360;
+        item.redactions = [];
+        renderActiveStudioImage();
+      });
+      document.getElementById('btnImgUndoRedaction').addEventListener('click', () => {
+        const item = studioState.images[studioState.activeImgIdx];
+        if (item && item.redactions.length > 0) {
+          item.redactions.pop();
+          renderActiveStudioImage();
+        }
+      });
+      document.getElementById('btnImgClearRedactions').addEventListener('click', () => {
+        const item = studioState.images[studioState.activeImgIdx];
+        if (item) {
+          item.redactions = [];
+          renderActiveStudioImage();
+        }
+      });
+
+      function getImgCanvasPt(evt) {
+        const rect = imgCanvas.getBoundingClientRect();
+        const cx = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const cy = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return {
+          x: Math.max(0, Math.min(imgCanvas.width, (cx - rect.left) * (imgCanvas.width / rect.width))),
+          y: Math.max(0, Math.min(imgCanvas.height, (cy - rect.top) * (imgCanvas.height / rect.height)))
+        };
+      }
+      imgCanvas.addEventListener('mousedown', (e) => { imgDrawing = true; imgDrawStart = getImgCanvasPt(e); imgDrawCurr = imgDrawStart; });
+      imgCanvas.addEventListener('mousemove', (e) => { if (!imgDrawing) return; e.preventDefault(); imgDrawCurr = getImgCanvasPt(e); renderActiveStudioImage(); });
+      window.addEventListener('mouseup', () => {
+        if (!imgDrawing || !imgDrawStart || !imgDrawCurr) return;
+        imgDrawing = false;
+        const item = studioState.images[studioState.activeImgIdx];
+        const x = Math.min(imgDrawStart.x, imgDrawCurr.x);
+        const y = Math.min(imgDrawStart.y, imgDrawCurr.y);
+        const w = Math.abs(imgDrawCurr.x - imgDrawStart.x);
+        const h = Math.abs(imgDrawCurr.y - imgDrawStart.y);
+        if (item && w >= 6 && h >= 6) {
+          item.redactions.push({ x: x / imgCanvas.width, y: y / imgCanvas.height, w: w / imgCanvas.width, h: h / imgCanvas.height });
+        }
+        imgDrawStart = null;
+        imgDrawCurr = null;
+        renderActiveStudioImage();
+      });
+      imgCanvas.addEventListener('touchstart', (e) => { imgDrawing = true; imgDrawStart = getImgCanvasPt(e); imgDrawCurr = imgDrawStart; }, { passive: true });
+      imgCanvas.addEventListener('touchmove', (e) => { if (!imgDrawing) return; e.preventDefault(); imgDrawCurr = getImgCanvasPt(e); renderActiveStudioImage(); }, { passive: false });
+      imgCanvas.addEventListener('touchend', () => {
+        if (!imgDrawing || !imgDrawStart || !imgDrawCurr) return;
+        imgDrawing = false;
+        const item = studioState.images[studioState.activeImgIdx];
+        const x = Math.min(imgDrawStart.x, imgDrawCurr.x);
+        const y = Math.min(imgDrawStart.y, imgDrawCurr.y);
+        const w = Math.abs(imgDrawCurr.x - imgDrawStart.x);
+        const h = Math.abs(imgDrawCurr.y - imgDrawStart.y);
+        if (item && w >= 6 && h >= 6) {
+          item.redactions.push({ x: x / imgCanvas.width, y: y / imgCanvas.height, w: w / imgCanvas.width, h: h / imgCanvas.height });
+        }
+        imgDrawStart = null;
+        imgDrawCurr = null;
+        renderActiveStudioImage();
+      });
+
+      document.getElementById('btnDownloadProcessedImg').addEventListener('click', () => {
+        const item = studioState.images[studioState.activeImgIdx];
+        if (!item || !item.processedBlob) return;
+        const mime = document.getElementById('imgFormatSelect').value;
+        const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+        const base = item.name.replace(/\.[^.]+$/, '');
+        downloadBlob(`${base}_otimizada.${ext}`, item.processedBlob);
+      });
+
+      document.getElementById('btnExportImagesToPdf').addEventListener('click', async () => {
+        if (studioState.images.length === 0) return;
+        if (window.ensurePdfLibraries) await window.ensurePdfLibraries();
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('Biblioteca PDF indisponível.');
+          return;
+        }
+        const { jsPDF } = window.jspdf;
+        let outDoc = null;
+        const prevIdx = studioState.activeImgIdx;
+        for (let i = 0; i < studioState.images.length; i++) {
+          studioState.activeImgIdx = i;
+          renderActiveStudioImage();
+          const wmm = imgCanvas.width * 0.264583;
+          const hmm = imgCanvas.height * 0.264583;
+          const orient = wmm > hmm ? 'landscape' : 'portrait';
+          if (!outDoc) outDoc = new jsPDF({ orientation: orient, unit: 'mm', format: [wmm, hmm], compress: true });
+          else outDoc.addPage([wmm, hmm], orient);
+          outDoc.addImage(imgCanvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, wmm, hmm, undefined, 'FAST');
+        }
+        studioState.activeImgIdx = prevIdx;
+        renderActiveStudioImage();
+        const dateStr = new Date().toISOString().slice(0, 10);
+        outDoc.save(`imagens_convertidas_${dateStr}.pdf`);
+        showToast('PDF único gerado a partir das imagens!');
       });
     });
   </script>

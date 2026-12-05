@@ -3,975 +3,615 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Anonimizador LGPD — UFOP (3 Módulos)</title>
+  <title id="pageTitle">Anonimizador LGPD — Tratamento de Documentos e Processos</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
+  <script id="pdfjs-primary" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
+  <script id="jspdf-primary" src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
+  <script id="pdflib-primary" src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" crossorigin="anonymous"></script>
+  <script>
+    window.PDFJS_WORKER_URLS = [
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+      'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
+      'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js'
+    ];
+    window.ensurePdfLibraries = function() {
+      function loadScriptSequential(urls, checkFn) {
+        return new Promise((resolve) => {
+          if (checkFn()) return resolve(true);
+          let idx = 0;
+          function tryNext() {
+            if (checkFn()) return resolve(true);
+            if (idx >= urls.length) return resolve(false);
+            const s = document.createElement('script');
+            s.src = urls[idx++];
+            s.crossOrigin = 'anonymous';
+            s.onload = () => setTimeout(() => checkFn() ? resolve(true) : tryNext(), 30);
+            s.onerror = () => tryNext();
+            document.head.appendChild(s);
+          }
+          tryNext();
+        });
+      }
+      const p1 = loadScriptSequential([
+        'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+        'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'
+      ], () => Boolean(window.pdfjsLib));
+      const p2 = loadScriptSequential([
+        'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
+        'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
+      ], () => Boolean(window.jspdf && window.jspdf.jsPDF));
+      const p3 = loadScriptSequential([
+        'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+        'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'
+      ], () => Boolean(window.PDFLib));
+      return Promise.all([p1, p2, p3]);
+    };
+    window.addEventListener('DOMContentLoaded', () => {
+      window.ensurePdfLibraries();
+    });
+  </script>
+  <meta name="referrer" content="no-referrer" />
   <style>
     :root {
-      --bordo-ufop: #7a1c1c;
-      --bordo-escuro: #591212;
-      --ardosia-ufop: #263238;
-      --fundo-pagina: #f4f6f8;
-      --fundo-card: #ffffff;
-      --borda-suave: #d5dde3;
-      --texto-principal: #1e293b;
-      --texto-secundario: #475569;
-      --tarja: #111827;
+      --brand-primary: #1e3a8a;
+      --brand-dark: #172554;
+      --brand-accent: #0ea5e9;
+      --brand-accent-light: #bae6fd;
+      --brand-soft-bg: #eff6ff;
+      --brand-soft-border: #bfdbfe;
+      --brand-subtext: rgba(219, 234, 254, 0.92);
+      --font-scale: 100%;
     }
-
-    body.alto-contraste {
-      --bordo-ufop: #000000;
-      --bordo-escuro: #000000;
-      --ardosia-ufop: #000000;
-      --fundo-pagina: #000000;
-      --fundo-card: #000000;
-      --borda-suave: #ffffff;
-      --texto-principal: #ffffff;
-      --texto-secundario: #ffff00;
-      --tarja: #ffff00;
+    html { font-size: var(--font-scale); }
+    body.ufop-theme {
+      --brand-primary: #7A1C24;
+      --brand-dark: #61141B;
+      --brand-accent: #C59B27;
+      --brand-accent-light: #F3D98B;
+      --brand-soft-bg: #fff1f2;
+      --brand-soft-border: #fecdd3;
+      --brand-subtext: rgba(255, 228, 230, 0.9);
     }
-
-    * {
-      box-sizing: border-box;
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .hl-personal { background-color: #fef3c7; border-bottom: 2px solid #d97706; color: #78350f; padding: 0 2px; border-radius: 3px; cursor: pointer; }
+    .hl-sensitive { background-color: #ffe4e6; border-bottom: 2px solid #e11d48; color: #881337; padding: 0 2px; border-radius: 3px; cursor: pointer; }
+    .hl-process { background-color: #e0e7ff; border-bottom: 2px solid #4f46e5; color: #312e81; padding: 0 2px; border-radius: 3px; cursor: pointer; }
+    .hl-ignored { background-color: #f1f5f9; border-bottom: 2px dashed #94a3b8; color: #475569; padding: 0 2px; border-radius: 3px; cursor: pointer; text-decoration: line-through; }
+    .hl-redacted { background-color: #1e293b; color: #f8fafc; padding: 1px 4px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 0.85em; }
+    .hl-redacted-tag { background-color: #0f766e; color: #ffffff; padding: 1px 5px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 0.85em; font-weight: 500; }
+    body.high-contrast, body.high-contrast.ufop-theme {
+      --brand-primary: #000000; --brand-dark: #000000; --brand-accent: #FFFF00; --brand-accent-light: #FFFF00;
+      --brand-soft-bg: #000000; --brand-soft-border: #FFFF00; --brand-subtext: #FFFF00;
+      background-color: #000000 !important; color: #FFFFFF !important;
     }
-
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--fundo-pagina);
-      color: var(--texto-principal);
-      line-height: 1.5;
+    body.high-contrast header { background: #000000 !important; border-bottom: 2px solid #FFFF00 !important; }
+    body.high-contrast section, body.high-contrast aside, body.high-contrast footer, body.high-contrast table,
+    body.high-contrast .bg-white, body.high-contrast .bg-slate-50, body.high-contrast .bg-slate-100 {
+      background-color: #000000 !important; color: #FFFFFF !important; border-color: #FFFFFF !important;
     }
-
-    .barra-acessibilidade {
-      background: var(--ardosia-ufop);
-      color: #ffffff;
-      padding: 8px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.85rem;
-      border-bottom: 1px solid var(--borda-suave);
+    body.high-contrast p, body.high-contrast span, body.high-contrast label, body.high-contrast div,
+    body.high-contrast td, body.high-contrast th, body.high-contrast h1, body.high-contrast h2, body.high-contrast h3 {
+      color: #FFFFFF !important;
     }
-
-    .barra-acessibilidade button {
-      background: rgba(255, 255, 255, 0.14);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.45);
-      border-radius: 6px;
-      padding: 5px 10px;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-
-    header.topo-ufop {
-      background: linear-gradient(135deg, var(--bordo-ufop), var(--bordo-escuro));
-      color: #ffffff;
-      padding: 20px 16px;
-      border-bottom: 4px solid var(--ardosia-ufop);
-    }
-
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 0 16px;
-    }
-
-    .topo-flex {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .brasao-box {
-      width: 64px;
-      height: 76px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .brasao-box img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-    }
-
-    .topo-titulo h1 {
-      margin: 0 0 4px 0;
-      font-size: 1.45rem;
-    }
-
-    .topo-titulo p {
-      margin: 0;
-      font-size: 0.92rem;
-      opacity: 0.95;
-    }
-
-    .nota-autoria {
-      margin-top: 12px;
-      background: rgba(0, 0, 0, 0.24);
-      border-left: 4px solid #ffffff;
-      padding: 8px 12px;
-      border-radius: 0 6px 6px 0;
-      font-size: 0.86rem;
-    }
-
-    nav.abas-modulos {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 18px 0;
-    }
-
-    .aba-btn {
-      background: var(--fundo-card);
-      color: var(--texto-principal);
-      border: 1px solid var(--borda-suave);
-      border-radius: 8px;
-      padding: 10px 16px;
-      font-size: 0.92rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .aba-btn[aria-selected="true"] {
-      background: var(--bordo-ufop);
-      color: #ffffff;
-      border-color: var(--bordo-ufop);
-    }
-
-    .modulo-painel {
-      display: none;
-    }
-
-    .modulo-painel.ativo {
-      display: block;
-    }
-
-    .card {
-      background: var(--fundo-card);
-      border: 1px solid var(--borda-suave);
-      border-radius: 10px;
-      padding: 18px;
-      margin-bottom: 18px;
-    }
-
-    .card h2 {
-      margin: 0 0 8px 0;
-      font-size: 1.18rem;
-      color: var(--bordo-ufop);
-    }
-
-    body.alto-contraste .card h2 {
-      color: #ffff00;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 14px;
-    }
-
-    label {
-      display: block;
-      font-weight: 600;
-      font-size: 0.88rem;
-      margin-bottom: 6px;
-    }
-
-    select,
-    input[type="text"],
-    input[type="file"],
-    textarea {
-      width: 100%;
-      padding: 9px 11px;
-      border: 1px solid #94a3b8;
-      border-radius: 6px;
-      background: var(--fundo-card);
-      color: var(--texto-principal);
-      font-size: 0.9rem;
-    }
-
-    textarea {
-      min-height: 170px;
-      resize: vertical;
-    }
-
-    .acoes {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-    }
-
-    .btn {
-      border: 1px solid transparent;
-      border-radius: 6px;
-      padding: 9px 14px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-primario {
-      background: var(--bordo-ufop);
-      color: #ffffff;
-    }
-
-    .btn-secundario {
-      background: var(--ardosia-ufop);
-      color: #ffffff;
-    }
-
-    .btn-neutro {
-      background: #e2e8f0;
-      color: #0f172a;
-    }
-
-    body.alto-contraste .btn-neutro {
-      background: #000000;
-      color: #ffffff;
-      border-color: #ffffff;
-    }
-
-    .area-revisao {
-      margin-top: 14px;
-      padding: 14px;
-      border: 1px solid var(--borda-suave);
-      border-radius: 8px;
-      background: rgba(148, 163, 184, 0.08);
-      white-space: pre-wrap;
-      font-size: 0.92rem;
-    }
-
-    .tarja-mark {
-      background: var(--tarja);
-      color: var(--tarja);
-      border-radius: 3px;
-      padding: 0 3px;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    body.alto-contraste .tarja-mark {
-      background: #ffff00;
-      color: #000000;
-    }
-
-    .aviso {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 6px;
-      font-size: 0.86rem;
-      border-left: 4px solid var(--bordo-ufop);
-      background: rgba(122, 28, 28, 0.07);
-    }
-
-    .aviso-alerta {
-      border-left-color: #b45309;
-      background: rgba(245, 158, 11, 0.14);
-    }
-
-    .tabela-wrap {
-      overflow-x: auto;
-      margin-top: 12px;
-      border: 1px solid var(--borda-suave);
-      border-radius: 8px;
-    }
-
-    table.dados-csv {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.84rem;
-    }
-
-    table.dados-csv th,
-    table.dados-csv td {
-      border: 1px solid var(--borda-suave);
-      padding: 7px 9px;
-      text-align: left;
-      white-space: nowrap;
-    }
-
-    .relatorio-box {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 8px;
-      border: 1px dashed #64748b;
-      white-space: pre-wrap;
-      font-size: 0.85rem;
-      background: rgba(148, 163, 184, 0.08);
-    }
-
-    footer.rodape {
-      margin-top: 32px;
-      padding: 20px 16px;
-      background: var(--ardosia-ufop);
-      color: #ffffff;
-      font-size: 0.85rem;
-    }
-
-    footer.rodape a {
-      color: #fde68a;
+    body.high-contrast strong, body.high-contrast code, body.high-contrast a { color: #FFFF00 !important; }
+    body.high-contrast button { background-color: #000000 !important; color: #FFFF00 !important; border: 1.5px solid #FFFF00 !important; }
+    body.high-contrast input, body.high-contrast textarea, body.high-contrast select {
+      background-color: #000000 !important; color: #FFFFFF !important; border: 1.5px solid #FFFF00 !important;
     }
   </style>
 </head>
-<body>
-  <div class="barra-acessibilidade">
-    <span>Acessibilidade e conformidade: LGPD • Enunciados CGU nº 1/2024 e nº 2/2024 • Guias ANPD/CGU LAI</span>
-    <div>
-      <button type="button" id="btn-alto-contraste">Alternar alto contraste</button>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  <div role="region" aria-label="Barra de acessibilidade" class="bg-slate-950 text-slate-200 border-b border-slate-800 text-[11px]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <span>Acessibilidade (eMAG) • LGPD • LAI • Enunciados CGU nº 1/2024 e nº 2/2024</span>
+      <div class="flex items-center gap-2">
+        <button id="btnFontDecrease" type="button" class="px-2 py-0.5 rounded bg-slate-800 text-white font-semibold border border-slate-700">A-</button>
+        <button id="btnFontReset" type="button" class="px-2 py-0.5 rounded bg-slate-800 text-white font-semibold border border-slate-700">A</button>
+        <button id="btnFontIncrease" type="button" class="px-2 py-0.5 rounded bg-slate-800 text-white font-semibold border border-slate-700">A+</button>
+        <button id="btnHighContrast" type="button" aria-pressed="false" class="px-2.5 py-0.5 rounded bg-slate-800 text-amber-300 font-semibold border border-slate-700">◐ Alto Contraste</button>
+      </div>
     </div>
   </div>
 
-  <header class="topo-ufop">
-    <div class="container">
-      <div class="topo-flex">
-        <div class="brasao-box">
-          <img
-            id="brasao-ufop"
-            src="assets/brasao-ufop.png"
-            alt="Brasão oficial da Universidade Federal de Ouro Preto (UFOP)"
-            onerror="this.style.display='none'; document.getElementById('brasao-fallback').style.display='block';"
-          />
-          <svg id="brasao-fallback" style="display:none; width:56px; height:68px;" viewBox="0 0 100 120" aria-label="Brasão institucional UFOP">
-            <path d="M10 10 H90 V55 C90 88 50 110 50 110 C50 110 10 88 10 55 Z" fill="#ffffff" fill-opacity="0.18" stroke="#ffffff" stroke-width="4"/>
-            <text x="50" y="62" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="bold">UFOP</text>
-          </svg>
+  <header style="background: linear-gradient(to right, var(--brand-dark), var(--brand-primary), var(--brand-dark)); border-bottom: 2px solid var(--brand-accent);" class="text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div id="genericLogoBox" class="bg-white/15 rounded-xl p-2 border border-white/25 flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg viewBox="0 0 36 36" class="w-8 h-8" fill="none"><path d="M18 3L5 8.5V17.5C5 25.6 10.5 33.1 18 35C25.5 33.1 31 25.6 31 17.5V8.5L18 3Z" fill="#0EA5E9" fill-opacity="0.25" stroke="#BAE6FD" stroke-width="2.2"/></svg>
         </div>
-        <div class="topo-titulo">
-          <h1>Anonimizador LGPD — UFOP</h1>
-          <p>Ferramenta web local de anonimização, edição de PDFs e apoio à pesquisa científica</p>
+        <div id="ufopLogoBox" class="hidden bg-white rounded-xl p-1.5 shadow-sm border border-white/80 items-center justify-center shrink-0" aria-label="Brasão oficial da UFOP">
+          <img id="ufopLogoImg" src="https://fisica.ufop.br/sites/default/files/defis/files/logo-ufop.png" alt="Brasão oficial da Universidade Federal de Ouro Preto" class="h-11 w-auto object-contain" />
+        </div>
+        <div>
+          <span id="headerBadge" class="text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded bg-white/15 text-[var(--brand-accent-light)] border border-white/25">LGPD • LAI • CGU</span>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Anonimizador LGPD</h1>
+          <p id="headerSubtitle" style="color: var(--brand-subtext);" class="text-xs">Tratamento local de dados pessoais/sensíveis, PDFs, imagens e pesquisa científica</p>
         </div>
       </div>
-      <div class="nota-autoria">
-        Ferramenta open-source desenvolvida por um servidor público da UFOP para apoiar as rotinas de transparência, proteção de dados pessoais e tratamento de informações na instituição.
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <label for="ufopModeToggle" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-black/25 text-white border border-white/25 cursor-pointer">
+          <input id="ufopModeToggle" type="checkbox" class="rounded border-white/40 cursor-pointer" />
+          <span>Perfil adaptado à UFOP</span>
+        </label>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-950/60 text-emerald-200 border border-emerald-400/40">100% Local no Navegador</span>
+      </div>
+    </div>
+
+    <div class="bg-black/20 border-t border-white/15">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-2 overflow-x-auto py-2" role="tablist" aria-label="Ferramentas da aplicação">
+        <button id="suiteTabAnon" type="button" role="tab" aria-selected="true" aria-controls="suiteViewAnon" class="suite-tab inline-flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm shrink-0">
+          1. Anonimizador LGPD
+        </button>
+        <button id="suiteTabStudio" type="button" role="tab" aria-selected="false" aria-controls="suiteViewStudio" class="suite-tab inline-flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold text-white/90 hover:bg-white/15 shrink-0">
+          2. Estúdio PDF &amp; Imagens
+        </button>
+        <button id="suiteTabResearch" type="button" role="tab" aria-selected="false" aria-controls="suiteViewResearch" class="suite-tab inline-flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold text-white/90 hover:bg-white/15 shrink-0">
+          3. Pesquisa Científica &amp; CSV
+        </button>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <nav class="abas-modulos" aria-label="Módulos da ferramenta">
-      <button type="button" class="aba-btn" id="aba-1" role="tab" aria-selected="true" data-alvo="modulo-1">
-        1. Anonimizador LGPD
-      </button>
-      <button type="button" class="aba-btn" id="aba-2" role="tab" aria-selected="false" data-alvo="modulo-2">
-        2. Editor de PDFs
-      </button>
-      <button type="button" class="aba-btn" id="aba-3" role="tab" aria-selected="false" data-alvo="modulo-3">
-        3. Pesquisa Científica e CSV
-      </button>
-    </nav>
-
-    <!-- MÓDULO 1: ANONIMIZADOR LGPD -->
-    <section id="modulo-1" class="modulo-painel ativo" role="tabpanel" aria-labelledby="aba-1">
-      <div class="card">
-        <h2>Módulo 1 — Anonimizador LGPD (Textos e Documentos)</h2>
-        <div class="grid-2">
-          <div>
-            <label for="m1-perfil">Perfil de aplicação</label>
-            <select id="m1-perfil">
-              <option value="ufop">Perfil adaptado à UFOP</option>
-              <option value="geral">Perfil geral (LGPD / LAI)</option>
-            </select>
-          </div>
-          <div>
-            <label for="m1-selo">Classificação de acesso (selo)</label>
-            <select id="m1-selo">
-              <option value="Público (Anonimizado)">Público (Anonimizado)</option>
-              <option value="Restrito / Sob Análise">Restrito / Sob Análise</option>
-            </select>
-          </div>
-        </div>
-
-        <div style="margin-top:12px;">
-          <label for="m1-entrada">Texto original ou trecho de documento</label>
-          <textarea id="m1-entrada" placeholder="Cole o texto aqui ou clique em 'Carregar exemplo fictício' para testar..."></textarea>
-        </div>
-
-        <div class="acoes">
-          <button type="button" class="btn btn-primario" id="m1-btn-anonimizar">Identificar e tarjar dados</button>
-          <button type="button" class="btn btn-secundario" id="m1-btn-exemplo">Carregar exemplo fictício</button>
-          <button type="button" class="btn btn-neutro" id="m1-btn-tarjar-selecao">Tarjar seleção manual</button>
-          <button type="button" class="btn btn-neutro" id="m1-btn-baixar-txt">Baixar TXT anonimizado</button>
-          <button type="button" class="btn btn-neutro" id="m1-btn-imprimir-pdf">Imprimir / Salvar PDF</button>
-          <button type="button" class="btn btn-neutro" id="m1-btn-limpar">Limpar</button>
-        </div>
-
-        <div id="m1-revisao" class="area-revisao" aria-label="Área de revisão visual">Clique em "Identificar e tarjar dados" para visualizar os trechos detectados. Clique sobre uma tarja para alternar.</div>
-        <div id="m1-relatorio" class="relatorio-box" style="display:none;"></div>
-      </div>
-    </section>
-
-    <!-- MÓDULO 2: EDITOR DE PDFs -->
-    <section id="modulo-2" class="modulo-painel" role="tabpanel" aria-labelledby="aba-2">
-      <div class="card">
-        <h2>Módulo 2 — Editor de PDFs e Preparação de Documentos</h2>
-        <p style="margin-top:0; color:var(--texto-secundario); font-size:0.9rem;">
-          Selecione um arquivo PDF para inspeção, tarjamento/preparação de envio e geração de versão limpa ou relatório de conferência.
+  <main id="mainContent" tabindex="-1" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+    <div id="suiteViewAnon" role="tabpanel" aria-labelledby="suiteTabAnon" class="space-y-4">
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <p class="text-xs sm:text-sm text-slate-700">
+          <strong>Feita para ajudar na rotina:</strong> Ferramenta open-source (Licença MIT) desenvolvida por um servidor público da <strong>UFOP</strong> com processamento 100% local no navegador.
         </p>
-        <div class="grid-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnSampleJudicial" type="button" style="background-color: var(--brand-primary);" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-white">Carregar exemplo</button>
+          <label for="fileInput" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer border border-slate-300">
+            Abrir Arquivo (.pdf, .txt, .md, .csv)
+            <input id="fileInput" type="file" accept=".pdf,.txt,.md,.csv,.json,.log" class="sr-only" />
+          </label>
+          <button id="btnCopyOutput" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white">Copiar Resultado</button>
+          <button id="btnDownloadTxt" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white">Baixar .TXT</button>
+          <button id="btnClearText" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200">Limpar</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
           <div>
-            <label for="m2-arquivo-pdf">Selecionar arquivo PDF</label>
-            <input type="file" id="m2-arquivo-pdf" accept=".pdf,application/pdf" />
+            <label for="sourceText" class="block text-xs font-bold text-slate-700 mb-1">Texto Original</label>
+            <textarea id="sourceText" rows="10" class="w-full rounded-lg border border-slate-300 p-3 text-xs"></textarea>
           </div>
           <div>
-            <label for="m2-instrucao-tarja">Termos ou trechos adicionais para conferência no PDF</label>
-            <input type="text" id="m2-instrucao-tarja" placeholder="Ex.: CPF, assinatura, código verificador, dados de terceiros" />
+            <label class="block text-xs font-bold text-emerald-700 mb-1">Resultado Anonimizado</label>
+            <div id="outputPreview" class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs whitespace-pre-wrap min-h-[200px]"></div>
           </div>
         </div>
-        <div class="acoes">
-          <button type="button" class="btn btn-primario" id="m2-btn-registrar">Registrar conferência do PDF</button>
-          <button type="button" class="btn btn-neutro" id="m2-btn-baixar-relatorio">Baixar comprovante (.txt)</button>
+      </section>
+    </div>
+
+    <div id="suiteViewStudio" role="tabpanel" aria-labelledby="suiteTabStudio" class="hidden space-y-4">
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <h2 class="text-base font-bold text-slate-900">Estúdio PDF &amp; Imagens (100% Local)</h2>
+        <p class="text-xs text-slate-600">Comprima, junte, divida ou gire PDFs e edite/tarje/converta imagens localmente no navegador.</p>
+        <label for="studioPdfInput" style="background-color: var(--brand-primary);" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white cursor-pointer">
+          <span>Selecionar PDF</span>
+          <input id="studioPdfInput" type="file" accept=".pdf,application/pdf" class="sr-only" />
+        </label>
+        <div id="studioPdfInfo" class="text-xs text-slate-600">Nenhum PDF carregado.</div>
+      </section>
+    </div>
+
+    <div id="suiteViewResearch" role="tabpanel" aria-labelledby="suiteTabResearch" class="hidden space-y-5">
+      <section aria-label="Sobre o módulo de pesquisa científica" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-start gap-3">
+          <div style="background-color: var(--brand-soft-bg); color: var(--brand-primary); border-color: var(--brand-soft-border);" class="p-2 rounded-lg border shrink-0 mt-0.5" aria-hidden="true">
+            <i data-lucide="microscope" class="w-5 h-5"></i>
+          </div>
+          <div class="text-xs sm:text-[13px] text-slate-600 leading-relaxed space-y-1">
+            <p><strong class="text-slate-800">Pesquisa Científica e Planilha Simples (CSV — 100% Local):</strong> Apoia o tratamento de textos qualitativos, entrevistas e planilhas CSV leves/moderadas no navegador, separando <strong>Anonimização irreversível</strong> (sem chave de retorno) de <strong>Pseudonimização</strong> (sujeita à LGPD).</p>
+            <p class="text-[11px] text-slate-500"><strong>Limitações técnicas:</strong> O módulo CSV é indicado para bases leves/moderadas em UTF-8 (separadores <code>,</code> ou <code>;</code>). Não calcula métricas formais de risco estatístico (<em>k</em>-anonimato, <em>l</em>-diversidade) nem substitui a revisão humana em relatos longos ou combinações de quase-identificadores.</p>
+          </div>
         </div>
-        <div id="m2-status" class="relatorio-box" style="display:none;"></div>
-      </div>
-    </section>
+      </section>
 
-    <!-- MÓDULO 3: PESQUISA CIENTÍFICA E PLANILHA SIMPLES (CSV) -->
-    <section id="modulo-3" class="modulo-painel" role="tabpanel" aria-labelledby="aba-3">
-      <div class="card">
-        <h2>Módulo 3 — Pesquisa Científica e Planilha Simples (CSV)</h2>
-        <p style="margin-top:0; color:var(--texto-secundario); font-size:0.9rem;">
-          Tratamento local no navegador para textos de pesquisa e planilhas CSV simples, separando anonimização irreversível de pseudonimização controlada.
-        </p>
-
-        <div class="grid-2">
-          <div>
-            <label for="m3-modo">Modo jurídico-metodológico</label>
-            <select id="m3-modo">
-              <option value="anonimizacao">Anonimização (Irreversível — sem chave de retorno)</option>
-              <option value="pseudonimizado">Pseudonimização (Reversível com chave — sujeita à LGPD)</option>
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+            <label for="resModeSelect" class="block text-xs font-bold text-slate-800">Modo jurídico-metodológico</label>
+            <select id="resModeSelect" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 outline-none">
+              <option value="anon">Anonimização (Irreversível — sem chave de retorno)</option>
+              <option value="pseudo">Pseudonimização (Reversível com chave — sujeita à LGPD)</option>
             </select>
-            <div id="m3-aviso-modo" class="aviso">
-              Modo Anonimização selecionado: gera códigos/tarjas irreversíveis e não exporta chave de restauração.
+            <p id="resModeHint" class="text-[11px] text-slate-600">Modo irreversível: códigos gerados não guardam chave de reversão neste módulo.</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+            <label for="resDateGranSelect" class="block text-xs font-bold text-slate-800">Generalização de datas e idades</label>
+            <select id="resDateGranSelect" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 outline-none">
+              <option value="year">Datas DD/MM/AAAA -&gt; Ano (AAAA)</option>
+              <option value="month_year">Datas DD/MM/AAAA -&gt; Mês/Ano (MM/AAAA)</option>
+              <option value="suppress">Datas DD/MM/AAAA -&gt; Suprimir ([DATA_SUPRIMIDA])</option>
+            </select>
+            <p class="text-[11px] text-slate-600">Idades isoladas (ex.: "34 anos") são generalizadas em faixas (ex.: "30–39 anos").</p>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="resTextInput" class="text-xs font-bold text-slate-800">Texto de Pesquisa / Entrevista / Resposta Aberta</label>
+            <div class="flex items-center gap-2">
+              <button id="btnResSampleText" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">Carregar exemplo fictício</button>
+              <button id="btnResRunText" type="button" style="background-color: var(--brand-primary);" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white hover:opacity-90 transition">Tratar Texto</button>
             </div>
           </div>
+          <textarea id="resTextInput" rows="4" placeholder="Cole aqui um trecho de entrevista ou resposta aberta de pesquisa..." class="w-full rounded-lg border border-slate-300 p-3 text-xs text-slate-800 outline-none"></textarea>
+          <div id="resQuasiAlert" class="hidden p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-xs"></div>
+          <label for="resTextOutput" class="block text-xs font-bold text-slate-800 pt-1">Texto Tratado</label>
+          <textarea id="resTextOutput" rows="4" readonly placeholder="O texto tratado aparecerá aqui..." class="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 outline-none"></textarea>
+        </div>
 
-          <div>
-            <label for="m3-granularidade">Generalização de datas e idades</label>
-            <select id="m3-granularidade">
-              <option value="ano">Datas completas -&gt; Ano (AAAA)</option>
-              <option value="mes_ano">Datas completas -&gt; Mês/Ano (MM/AAAA)</option>
-              <option value="suprimir">Datas completas -&gt; Suprimir ([DATA_SUPRIMIDA])</option>
-            </select>
-            <div class="aviso" style="margin-top:10px;">
-              Idades isoladas (ex.: "34 anos") são convertidas em faixas (ex.: "30–39 anos").
+        <div class="space-y-3 pt-4 border-t border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Planilha Simples (CSV — Processamento Local)</h3>
+              <p class="text-[11px] text-slate-500">Suporta delimitadores vírgula (<code>,</code>) e ponto e vírgula (<code>;</code>) em UTF-8. Ideal para bases leves/moderadas.</p>
             </div>
+            <label for="resCsvInput" style="background-color: var(--brand-primary);" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white hover:opacity-90 cursor-pointer transition">
+              <i data-lucide="file-spreadsheet" aria-hidden="true" class="w-3.5 h-3.5"></i>
+              <span>Abrir Arquivo .CSV</span>
+              <input id="resCsvInput" type="file" accept=".csv,text/csv" class="sr-only" />
+            </label>
           </div>
+
+          <div id="resCsvColumns" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnResDownloadCsv" type="button" disabled class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 disabled:opacity-40 hover:bg-emerald-700 text-white transition">Baixar CSV Tratado</button>
+            <button id="btnResDownloadReport" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition">Baixar Relatório Metodológico (.TXT)</button>
+          </div>
+
+          <div id="resCsvPreview" class="overflow-x-auto max-h-60 border border-slate-200 rounded-lg hidden"></div>
         </div>
-
-        <div style="margin-top:14px;">
-          <label for="m3-texto-entrada">Texto qualitativo, entrevista ou trecho de pesquisa</label>
-          <textarea id="m3-texto-entrada" placeholder="Cole aqui trechos de entrevista, resposta aberta ou registro de pesquisa..."></textarea>
-          <div class="acoes">
-            <button type="button" class="btn btn-primario" id="m3-btn-processar-texto">Aplicar regras de pesquisa ao texto</button>
-            <button type="button" class="btn btn-secundario" id="m3-btn-exemplo-texto">Carregar exemplo fictício</button>
-          </div>
-          <div id="m3-alerta-quase-id" class="aviso aviso-alerta" style="display:none;"></div>
-          <label for="m3-texto-saida" style="margin-top:12px;">Texto tratado</label>
-          <textarea id="m3-texto-saida" readonly placeholder="O resultado do tratamento textual aparecerá aqui..."></textarea>
-        </div>
-
-        <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--borda-suave);">
-          <label for="m3-arquivo-csv">Planilha Simples (CSV) — processamento 100% local</label>
-          <input type="file" id="m3-arquivo-csv" accept=".csv,text/csv" />
-          <div class="aviso">
-            <strong>Observações técnicas e limitações do módulo CSV:</strong> funciona melhor em arquivos CSV leves ou moderados em UTF-8 separados por vírgula (<code>,</code>) ou ponto e vírgula (<code>;</code>). Arquivos muito grandes (dezenas de milhares de linhas) podem deixar o navegador lento; nesses casos, utilize planilha própria ou ferramenta estatística dedicada. O navegador não realiza cálculos formais de risco estatístico entre colunas (como <em>k</em>-anonimato).
-          </div>
-
-          <div id="m3-colunas"></div>
-
-          <div class="acoes">
-            <button type="button" class="btn btn-primario" id="m3-btn-baixar-csv" disabled>Gerar e baixar CSV tratado</button>
-            <button type="button" class="btn btn-secundario" id="m3-btn-relatorio">Gerar relatório metodológico</button>
-          </div>
-
-          <div id="m3-preview"></div>
-          <div id="m3-relatorio" class="relatorio-box" style="display:none;"></div>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
 
-  <footer class="rodape">
-    <div class="container">
-      <p style="margin:0 0 6px 0;">
-        <strong>Anonimizador LGPD — UFOP</strong> • Licença aberta (MIT) • Desenvolvido por servidor público da UFOP.
-      </p>
-      <p style="margin:0;">
-        Referências normativas e orientações: LGPD (Lei nº 13.709/2018), Enunciados CGU nº 1/2024 e nº 2/2024 e Guias ANPD / CGU LAI.
-        <span style="margin-left:8px;">[VLibras: disponível para integração no ambiente web institucional]</span>
-      </p>
+  <footer class="bg-white border-t border-slate-200 mt-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <span><strong class="text-[var(--brand-primary)]">Anonimizador LGPD</strong> — Ferramenta aberta (Licença MIT) criada por um servidor público da UFOP</span>
+      <span>Conformidade LGPD (Lei nº 13.709/2018) e LAI (Lei nº 12.527/2011) • 100% local</span>
     </div>
   </footer>
 
   <script>
     (function () {
       function escapeHtml(str) {
-        return String(str ?? "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;")
-          .replace(/'/g, "&#39;");
+        return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       }
 
-      document.getElementById("btn-alto-contraste").addEventListener("click", function () {
-        document.body.classList.toggle("alto-contraste");
+      const ufopToggle = document.getElementById('ufopModeToggle');
+      ufopToggle.addEventListener('change', (e) => {
+        const isUfop = e.target.checked;
+        document.body.classList.toggle('ufop-theme', isUfop);
+        document.getElementById('genericLogoBox').classList.toggle('hidden', isUfop);
+        document.getElementById('ufopLogoBox').classList.toggle('hidden', !isUfop);
+        document.getElementById('ufopLogoBox').classList.toggle('flex', isUfop);
+        document.getElementById('headerBadge').textContent = isUfop ? 'UFOP' : 'LGPD • LAI • CGU';
       });
 
-      const abas = Array.from(document.querySelectorAll(".aba-btn"));
-      const paineis = Array.from(document.querySelectorAll(".modulo-painel"));
-
-      abas.forEach((aba) => {
-        aba.addEventListener("click", () => {
-          const alvoId = aba.getAttribute("data-alvo");
-          abas.forEach((b) => b.setAttribute("aria-selected", String(b === aba)));
-          paineis.forEach((p) => p.classList.toggle("ativo", p.id === alvoId));
-        });
+      document.getElementById('btnHighContrast').addEventListener('click', (e) => {
+        document.body.classList.toggle('high-contrast');
+        e.currentTarget.setAttribute('aria-pressed', document.body.classList.contains('high-contrast') ? 'true' : 'false');
       });
 
-      // MÓDULO 1
-      const m1Entrada = document.getElementById("m1-entrada");
-      const m1Revisao = document.getElementById("m1-revisao");
-      const m1Relatorio = document.getElementById("m1-relatorio");
-      const m1Perfil = document.getElementById("m1-perfil");
-      const m1Selo = document.getElementById("m1-selo");
+      let fontScale = 100;
+      document.getElementById('btnFontIncrease').addEventListener('click', () => { fontScale = Math.min(130, fontScale + 10); document.documentElement.style.setProperty('--font-scale', fontScale + '%'); });
+      document.getElementById('btnFontDecrease').addEventListener('click', () => { fontScale = Math.max(85, fontScale - 10); document.documentElement.style.setProperty('--font-scale', fontScale + '%'); });
+      document.getElementById('btnFontReset').addEventListener('click', () => { fontScale = 100; document.documentElement.style.setProperty('--font-scale', '100%'); });
 
-      function montarPadroesM1() {
-        const lista = [
-          { tipo: "CPF", re: /\d{3}\.\d{3}\.\d{3}-\d{2}/g },
-          { tipo: "E-mail", re: /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g },
-          { tipo: "Telefone", re: /\(?\d{2}\)?\s?9?\d{4}-?\d{4}/g },
-          { tipo: "CEP", re: /\d{5}-?\d{3}/g }
+      function switchSuiteTab(target) {
+        const activeTarget = ['anon', 'studio', 'research'].includes(target) ? target : 'anon';
+        const map = [
+          { key: 'anon', tabId: 'suiteTabAnon', viewId: 'suiteViewAnon' },
+          { key: 'studio', tabId: 'suiteTabStudio', viewId: 'suiteViewStudio' },
+          { key: 'research', tabId: 'suiteTabResearch', viewId: 'suiteViewResearch' }
         ];
-        if (m1Perfil.value === "ufop") {
-          lista.push({ tipo: "Matrícula AA.S.NNNN", re: /\d{2}\.[12]\.\d{4}/g });
-        }
-        return lista;
-      }
-
-      function executarAnonimizacaoM1() {
-        const texto = m1Entrada.value || "";
-        if (!texto.trim()) {
-          m1Revisao.textContent = "Insira ou carregue um texto antes de tarjar.";
-          return;
-        }
-
-        const padroes = montarPadroesM1();
-        const ocorrencias = [];
-
-        padroes.forEach((p) => {
-          p.re.lastIndex = 0;
-          let m;
-          while ((m = p.re.exec(texto)) !== null) {
-            ocorrencias.push({
-              inicio: m.index,
-              fim: m.index + m[0].length,
-              tipo: p.tipo
-            });
+        map.forEach(item => {
+          const isSel = item.key === activeTarget;
+          const tabEl = document.getElementById(item.tabId);
+          const viewEl = document.getElementById(item.viewId);
+          if (tabEl) {
+            tabEl.setAttribute('aria-selected', isSel ? 'true' : 'false');
+            tabEl.className = isSel
+              ? 'suite-tab inline-flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm shrink-0'
+              : 'suite-tab inline-flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold text-white/90 hover:bg-white/15 shrink-0';
           }
+          if (viewEl) viewEl.classList.toggle('hidden', !isSel);
         });
-
-        ocorrencias.sort((a, b) => a.inicio - b.inicio || b.fim - a.fim);
-
-        const filtradas = [];
-        let ultimoFim = 0;
-        ocorrencias.forEach((item) => {
-          if (item.inicio >= ultimoFim) {
-            filtradas.push(item);
-            ultimoFim = item.fim;
-          }
-        });
-
-        let cursor = 0;
-        let html = "";
-        filtradas.forEach((item) => {
-          html += escapeHtml(texto.slice(cursor, item.inicio));
-          const trecho = texto.slice(item.inicio, item.fim);
-          html += `<span class="tarja-mark" title="${escapeHtml(item.tipo)} (clique para alternar)" data-tipo="${escapeHtml(item.tipo)}">${escapeHtml(trecho)}</span>`;
-          cursor = item.fim;
-        });
-        html += escapeHtml(texto.slice(cursor));
-
-        m1Revisao.innerHTML = html;
-        m1Revisao.querySelectorAll(".tarja-mark").forEach((span) => {
-          span.addEventListener("click", () => {
-            span.classList.toggle("tarja-mark");
-          });
-        });
-
-        m1Relatorio.style.display = "block";
-        m1Relatorio.textContent = [
-          "RELATÓRIO DE ANONIMIZAÇÃO — MÓDULO 1",
-          `Perfil: ${m1Perfil.options[m1Perfil.selectedIndex].text}`,
-          `Selo: ${m1Selo.value}`,
-          `Ocorrências detectadas automaticamente: ${filtradas.length}`,
-          "Fundamento: LGPD (Lei nº 13.709/2018), Enunciados CGU nº 1/2024 e nº 2/2024, Guias ANPD/CGU LAI."
-        ].join("
-");
       }
 
-      function obterTextoLimpoM1() {
-        const clone = m1Revisao.cloneNode(true);
-        clone.querySelectorAll(".tarja-mark").forEach((el) => {
-          const tipo = el.getAttribute("data-tipo") || "TARJADO";
-          el.replaceWith(`[${tipo.toUpperCase()}]`);
-        });
-        return clone.textContent || m1Entrada.value;
-      }
+      document.getElementById('suiteTabAnon').addEventListener('click', () => switchSuiteTab('anon'));
+      document.getElementById('suiteTabStudio').addEventListener('click', () => switchSuiteTab('studio'));
+      document.getElementById('suiteTabResearch').addEventListener('click', () => switchSuiteTab('research'));
 
-      document.getElementById("m1-btn-anonimizar").addEventListener("click", executarAnonimizacaoM1);
-
-      document.getElementById("m1-btn-exemplo").addEventListener("click", () => {
-        m1Entrada.value = "Registro fictício: participante teste, matrícula 21.2.9999, CPF 123.456.789-00, telefone (31) 99999-0000, CEP 35400-000, e-mail exemplo@ufop.edu.br.";
-        executarAnonimizacaoM1();
-      });
-
-      document.getElementById("m1-btn-tarjar-selecao").addEventListener("click", () => {
-        const sel = window.getSelection();
-        if (!sel || sel.isCollapsed) return;
-        const range = sel.getRangeAt(0);
-        if (!m1Revisao.contains(range.commonAncestorContainer)) return;
-        const span = document.createElement("span");
-        span.className = "tarja-mark";
-        span.setAttribute("data-tipo", "SELEÇÃO MANUAL");
-        span.title = "Tarjado manualmente (clique para alternar)";
-        range.surroundContents(span);
-        span.addEventListener("click", () => span.classList.toggle("tarja-mark"));
-        sel.removeAllRanges();
-      });
-
-      document.getElementById("m1-btn-baixar-txt").addEventListener("click", () => {
-        const conteudo = `SELO: ${m1Selo.value}
-
-${obterTextoLimpoM1()}`;
-        const blob = new Blob([conteudo], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "documento_anonimizado.txt";
-        a.click();
-        URL.revokeObjectURL(url);
-      });
-
-      document.getElementById("m1-btn-imprimir-pdf").addEventListener("click", () => {
-        window.print();
-      });
-
-      document.getElementById("m1-btn-limpar").addEventListener("click", () => {
-        m1Entrada.value = "";
-        m1Revisao.textContent = "Área limpa.";
-        m1Relatorio.style.display = "none";
-      });
-
-      // MÓDULO 2
-      const m2InputPdf = document.getElementById("m2-arquivo-pdf");
-      const m2Instrucao = document.getElementById("m2-instrucao-tarja");
-      const m2Status = document.getElementById("m2-status");
-      let ultimoComprovanteM2 = "";
-
-      document.getElementById("m2-btn-registrar").addEventListener("click", () => {
-        const arq = m2InputPdf.files && m2InputPdf.files[0];
-        if (!arq) {
-          m2Status.style.display = "block";
-          m2Status.textContent = "Selecione um arquivo PDF antes de registrar a conferência.";
-          return;
-        }
-        const kb = (arq.size / 1024).toFixed(1);
-        ultimoComprovanteM2 = [
-          "REGISTRO DE CONFERÊNCIA DE PDF — MÓDULO 2",
-          `Arquivo: ${arq.name}`,
-          `Tamanho: ${kb} KB`,
-          `Critérios/trechos observados: ${m2Instrucao.value.trim() || "Conferência geral de dados pessoais e sigilosos"}`,
-          `Data/Hora: ${new Date().toLocaleString("pt-BR")}`
-        ].join("
-");
-        m2Status.style.display = "block";
-        m2Status.textContent = ultimoComprovanteM2;
-      });
-
-      document.getElementById("m2-btn-baixar-relatorio").addEventListener("click", () => {
-        if (!ultimoComprovanteM2) return;
-        const blob = new Blob([ultimoComprovanteM2], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "conferencia_pdf.txt";
-        a.click();
-        URL.revokeObjectURL(url);
-      });
-
-      // MÓDULO 3
-      const m3Modo = document.getElementById("m3-modo");
-      const m3AvisoModo = document.getElementById("m3-aviso-modo");
-      const m3Gran = document.getElementById("m3-granularidade");
-      const m3TextoEntrada = document.getElementById("m3-texto-entrada");
-      const m3TextoSaida = document.getElementById("m3-texto-saida");
-      const m3AlertaQuaseId = document.getElementById("m3-alerta-quase-id");
-      const m3ArquivoCsv = document.getElementById("m3-arquivo-csv");
-      const m3Colunas = document.getElementById("m3-colunas");
-      const m3Preview = document.getElementById("m3-preview");
-      const m3BtnBaixarCsv = document.getElementById("m3-btn-baixar-csv");
-      const m3Relatorio = document.getElementById("m3-relatorio");
-
-      let csvHeaders = [];
-      let csvRows = [];
-      let csvDelim = ",";
-      let pseudoMap = {};
-      let pseudoSeq = 1;
-
-      function atualizarModoM3() {
-        if (m3Modo.value === "anonimizacao") {
-          m3AvisoModo.className = "aviso";
-          m3AvisoModo.textContent = "Modo Anonimização selecionado: gera códigos/tarjas irreversíveis e não exporta chave de restauração.";
-        } else {
-          m3AvisoModo.className = "aviso aviso-alerta";
-          m3AvisoModo.textContent = "Modo Pseudonimização selecionado: códigos podem ser vinculados à origem; o dado continua sujeito à LGPD.";
-        }
-      }
-
-      function formatarDataM3(d, m, a) {
-        if (m3Gran.value === "ano") return a;
-        if (m3Gran.value === "mes_ano") return `${m}/${a}`;
-        return "[DATA_SUPRIMIDA]";
-      }
-
-      function faixaEtariaM3(idadeStr) {
-        const n = parseInt(idadeStr, 10);
-        if (Number.isNaN(n) || n < 0 || n > 120) return "[IDADE_SUPRIMIDA]";
-        const base = Math.floor(n / 10) * 10;
-        return `${base}–${base + 9} anos`;
-      }
-
-      function codigoParticipanteM3(valor) {
-        const k = String(valor || "").trim();
-        if (!k) return "";
-        if (!pseudoMap[k]) {
-          pseudoMap[k] = `PART_${String(pseudoSeq++).padStart(3, "0")}`;
-        }
-        return pseudoMap[k];
-      }
-
-      function tratarTextoPesquisaM3(texto) {
-        let out = String(texto || "");
-        out = out.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[EMAIL_REMOVIDO]");
-        out = out.replace(/\d{3}\.\d{3}\.\d{3}-\d{2}/g, "[CPF_REMOVIDO]");
-        out = out.replace(/\(?\d{2}\)?\s?9?\d{4}-?\d{4}/g, "[TELEFONE_REMOVIDO]");
-        out = out.replace(/\d{5}-?\d{3}/g, "[CEP_REMOVIDO]");
-        out = out.replace(/\d{2}\.[12]\.\d{4}/g, "[MATRICULA_REMOVIDA]");
-        out = out.replace(/(\d{2})\/(\d{2})\/(\d{4})/g, (_, d, m, a) => formatarDataM3(d, m, a));
-        out = out.replace(/(\d{1,3})\s*anos?/gi, (_, idade) => faixaEtariaM3(idade));
-
-        const temCargo = /(pró-reitor|pro-reitor|diretor|chefe|coordenador|gerente|supervisor)/i.test(out);
-        const temUnidade = /(departamento|colegiado|pró-reitoria|pro-reitoria|secretaria|laboratório|laboratorio|campus)/i.test(out);
-        const temTempo = /(ingresso|posse|desde\s+\d{4}|há\s+\d+\s+anos|ha\s+\d+\s+anos)/i.test(out);
-
-        if ((temCargo && temUnidade) || (temUnidade && temTempo)) {
-          m3AlertaQuaseId.style.display = "block";
-          m3AlertaQuaseId.textContent = "Atenção (quase-identificadores): o texto reúne cargo, unidade/setor ou recorte temporal que podem permitir reidentificação por cruzamento. Revise manualmente antes de compartilhar ou publicar.";
-        } else {
-          m3AlertaQuaseId.style.display = "none";
-          m3AlertaQuaseId.textContent = "";
+      function anonymizeBasic(text) {
+        let out = String(text || '');
+        out = out.replace(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, '[CPF_1]');
+        out = out.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[EMAIL_1]');
+        if (ufopToggle.checked) {
+          out = out.replace(/\b\d{2}\.[12]\.\d{4}\b/g, '[MATRICULA_UFOP_1]');
         }
         return out;
       }
 
-      function detectarDelim(linha) {
-        const pv = (linha.match(/;/g) || []).length;
-        const vg = (linha.match(/,/g) || []).length;
-        return pv > vg ? ";" : ",";
+      const srcEl = document.getElementById('sourceText');
+      const outEl = document.getElementById('outputPreview');
+      srcEl.addEventListener('input', () => { outEl.textContent = anonymizeBasic(srcEl.value); });
+      document.getElementById('btnSampleJudicial').addEventListener('click', () => {
+        srcEl.value = 'Registro fictício: matrícula 21.2.9999, CPF 000.000.000-00, e-mail teste@exemplo.invalid.';
+        outEl.textContent = anonymizeBasic(srcEl.value);
+      });
+      document.getElementById('btnDownloadTxt').addEventListener('click', () => {
+        const blob = new Blob(['\uFEFF' + anonymizeBasic(srcEl.value)], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'documento_anonimizado.txt';
+        a.click();
+      });
+      document.getElementById('btnClearText').addEventListener('click', () => { srcEl.value = ''; outEl.textContent = ''; });
+
+      document.getElementById('studioPdfInput').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) document.getElementById('studioPdfInfo').textContent = `PDF selecionado: ${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+      });
+
+      // Módulo 3: Pesquisa Científica & CSV
+      const resModeEl = document.getElementById('resModeSelect');
+      const resModeHintEl = document.getElementById('resModeHint');
+      const resDateGranEl = document.getElementById('resDateGranSelect');
+      const resTextIn = document.getElementById('resTextInput');
+      const resTextOut = document.getElementById('resTextOutput');
+      const resQuasiAlert = document.getElementById('resQuasiAlert');
+      const resCsvInput = document.getElementById('resCsvInput');
+      const resCsvCols = document.getElementById('resCsvColumns');
+      const resCsvPreview = document.getElementById('resCsvPreview');
+      const btnResDownloadCsv = document.getElementById('btnResDownloadCsv');
+
+      let resHeaders = [];
+      let resRows = [];
+      let resDelim = ',';
+      let resPseudoMap = {};
+      let resPseudoSeq = 1;
+
+      resModeEl.addEventListener('change', () => {
+        resModeHintEl.textContent = resModeEl.value === 'anon'
+          ? 'Modo irreversível: códigos gerados não guardam chave de reversão neste módulo.'
+          : 'Modo pseudonimizado: códigos podem ser vinculados à origem; o dado continua sujeito à LGPD.';
+      });
+
+      function resFormatDate(d, m, y) {
+        if (resDateGranEl.value === 'year') return y;
+        if (resDateGranEl.value === 'month_year') return `${m}/${y}`;
+        return '[DATA_SUPRIMIDA]';
       }
 
-      function parseCsvLinha(linha, delim) {
-        const cols = [];
-        let cur = "";
-        let aspas = false;
-        for (let i = 0; i < linha.length; i++) {
-          const ch = linha[i];
-          const nx = linha[i + 1];
-          if (ch === '"') {
-            if (aspas && nx === '"') {
-              cur += '"';
-              i++;
-            } else {
-              aspas = !aspas;
-            }
-          } else if (ch === delim && !aspas) {
-            cols.push(cur.trim());
-            cur = "";
+      function resAgeBand(ageStr) {
+        const n = parseInt(ageStr, 10);
+        if (Number.isNaN(n) || n < 0 || n > 120) return '[IDADE_SUPRIMIDA]';
+        const base = Math.floor(n / 10) * 10;
+        return `${base}–${base + 9} anos`;
+      }
+
+      function resCodeFor(val) {
+        const k = String(val || '').trim();
+        if (!k) return '';
+        if (!resPseudoMap[k]) {
+          resPseudoMap[k] = `PART_${String(resPseudoSeq++).padStart(3, '0')}`;
+        }
+        return resPseudoMap[k];
+      }
+
+      function processResearchText(raw) {
+        let outTxt = String(raw || '');
+        outTxt = outTxt.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[EMAIL_REMOVIDO]');
+        outTxt = outTxt.replace(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, '[CPF_REMOVIDO]');
+        outTxt = outTxt.replace(/\b\d{2}\.[12]\.\d{4}\b/g, '[MATRICULA_REMOVIDA]');
+        outTxt = outTxt.replace(/\b\d{5}-?\d{3}\b/g, '[CEP_REMOVIDO]');
+        outTxt = outTxt.replace(/\b(\d{2})\/(\d{2})\/(\d{4})\b/g, (_, d, m, y) => resFormatDate(d, m, y));
+        outTxt = outTxt.replace(/\b(\d{1,3})\s*anos?\b/gi, (_, age) => resAgeBand(age));
+
+        const hasRole = /\b(pró-reitor|pro-reitor|diretor|chefe|coordenador|gerente|supervisor)\b/i.test(outTxt);
+        const hasUnit = /\b(departamento|colegiado|pró-reitoria|pro-reitoria|secretaria|laboratório|laboratorio|campus)\b/i.test(outTxt);
+        const hasTime = /\b(ingresso|posse|desde\s+\d{4}|há\s+\d+\s+anos|ha\s+\d+\s+anos)\b/i.test(outTxt);
+
+        if ((hasRole && hasUnit) || (hasUnit && hasTime)) {
+          resQuasiAlert.classList.remove('hidden');
+          resQuasiAlert.textContent = 'Atenção (quase-identificadores): o texto combina cargo, unidade ou recorte temporal com risco de reidentificação por cruzamento. Revise manualmente antes de compartilhar.';
+        } else {
+          resQuasiAlert.classList.add('hidden');
+          resQuasiAlert.textContent = '';
+        }
+        return outTxt;
+      }
+
+      document.getElementById('btnResSampleText').addEventListener('click', () => {
+        resTextIn.value = 'Participante fictício de 34 anos, matrícula 22.1.4821, assumiu coordenação em departamento específico em 15/03/2021. E-mail fictício: teste@exemplo.edu.br, CEP 35400-000.';
+        resTextOut.value = processResearchText(resTextIn.value);
+      });
+
+      document.getElementById('btnResRunText').addEventListener('click', () => {
+        resTextOut.value = processResearchText(resTextIn.value);
+      });
+
+      function detectCsvDelim(line) {
+        const sc = (line.match(/;/g) || []).length;
+        const cm = (line.match(/,/g) || []).length;
+        return sc > cm ? ';' : ',';
+      }
+
+      function splitCsvLine(line, delim) {
+        const res = [];
+        let cur = '';
+        let q = false;
+        for (let i = 0; i < line.length; i++) {
+          const c = line[i];
+          const nx = line[i + 1];
+          if (c === '"') {
+            if (q && nx === '"') { cur += '"'; i++; }
+            else { q = !q; }
+          } else if (c === delim && !q) {
+            res.push(cur.trim());
+            cur = '';
           } else {
-            cur += ch;
+            cur += c;
           }
         }
-        cols.push(cur.trim());
-        return cols;
+        res.push(cur.trim());
+        return res;
       }
 
-      function sugerirAcao(nome) {
-        const n = String(nome || "").toLowerCase();
-        if (/(nome|cpf|rg|email|e-mail|telefone|celular|matricula|matrícula|siape|protocolo|endereco|endereço|cep)/.test(n)) return "remover";
-        if (/(id|participante|respondente|codigo|código|usuario|usuário)/.test(n)) return "id_codigo";
-        if (/(idade|data|nascimento|ingresso|ano)/.test(n)) return "generalizar";
-        return "manter";
+      function suggestColAction(colName) {
+        const n = String(colName || '').toLowerCase();
+        if (/(nome|cpf|rg|email|e-mail|telefone|celular|matricula|matrícula|siape|protocolo|endereco|endereço|cep)/.test(n)) return 'remove';
+        if (/(id|participante|respondente|codigo|código|usuario|usuário)/.test(n)) return 'code';
+        if (/(idade|data|nascimento|ingresso|ano)/.test(n)) return 'generalize';
+        return 'keep';
       }
 
-      function renderColunasM3() {
-        if (!csvHeaders.length) {
-          m3Colunas.innerHTML = "";
-          return;
-        }
-        let html = `<p style="font-weight:600; font-size:0.88rem; margin:12px 0 6px 0;">Ação por coluna (${csvHeaders.length} colunas):</p><div class="grid-2">`;
-        csvHeaders.forEach((h, idx) => {
-          const sug = sugerirAcao(h);
-          html += `
-            <div>
-              <label for="m3-col-${idx}">Coluna: ${escapeHtml(h)}</label>
-              <select class="m3-col-sel" data-idx="${idx}" id="m3-col-${idx}">
-                <option value="manter" ${sug === "manter" ? "selected" : ""}>Manter valor</option>
-                <option value="remover" ${sug === "remover" ? "selected" : ""}>Remover / suprimir ([SUPRIMIDO])</option>
-                <option value="generalizar" ${sug === "generalizar" ? "selected" : ""}>Generalizar (idade em faixa / data em ano/mês)</option>
-                <option value="id_codigo" ${sug === "id_codigo" ? "selected" : ""}>Substituir por código (PART_NNN)</option>
-              </select>
-            </div>
-          `;
-        });
-        html += `</div>`;
-        m3Colunas.innerHTML = html;
-        m3Colunas.querySelectorAll(".m3-col-sel").forEach((s) => s.addEventListener("change", renderPreviewM3));
-      }
-
-      function aplicarColunaM3(val, acao) {
-        const v = String(val ?? "").trim();
-        if (acao === "manter") return v;
-        if (acao === "remover") return v ? "[SUPRIMIDO]" : "";
-        if (acao === "id_codigo") return v ? codigoParticipanteM3(v) : "";
-        if (acao === "generalizar") {
-          if (!v) return "";
-          if (/^\d{1,3}$/.test(v)) return faixaEtariaM3(v);
+      function transformColVal(val, action) {
+        const v = String(val ?? '').trim();
+        if (action === 'keep') return v;
+        if (action === 'remove') return v ? '[SUPRIMIDO]' : '';
+        if (action === 'code') return v ? resCodeFor(v) : '';
+        if (action === 'generalize') {
+          if (!v) return '';
+          if (/^\d{1,3}$/.test(v)) return resAgeBand(v);
           const br = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-          if (br) return formatarDataM3(br[1], br[2], br[3]);
+          if (br) return resFormatDate(br[1], br[2], br[3]);
           const iso = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-          if (iso) return formatarDataM3(iso[3], iso[2], iso[1]);
-          return tratarTextoPesquisaM3(v);
+          if (iso) return resFormatDate(iso[3], iso[2], iso[1]);
+          return processResearchText(v);
         }
         return v;
       }
 
-      function construirCsvFinalM3() {
-        pseudoMap = {};
-        pseudoSeq = 1;
-        const acoes = Array.from(m3Colunas.querySelectorAll(".m3-col-sel")).map((s) => s.value);
-        const cabFinal = csvHeaders.map((h, i) => (acoes[i] === "id_codigo" ? `${h}_COD` : h));
-        const linhasFinal = csvRows.map((row) =>
-          csvHeaders.map((_, i) => aplicarColunaM3(row[i] ?? "", acoes[i] || "manter"))
-        );
-        return { cabFinal, linhasFinal, acoes };
+      function buildFinalCsv() {
+        resPseudoMap = {};
+        resPseudoSeq = 1;
+        const actions = Array.from(resCsvCols.querySelectorAll('.res-col-action')).map(s => s.value);
+        const head = resHeaders.map((h, i) => (actions[i] === 'code' ? `${h}_COD` : h));
+        const body = resRows.map(r => resHeaders.map((_, i) => transformColVal(r[i] ?? '', actions[i] || 'keep')));
+        return { head, body, actions };
       }
 
-      function renderPreviewM3() {
-        if (!csvHeaders.length) return;
-        const { cabFinal, linhasFinal } = construirCsvFinalM3();
-        const amostra = linhasFinal.slice(0, 8);
-        let html = `<p style="font-weight:600; font-size:0.86rem; margin:12px 0 4px 0;">Pré-visualização (${amostra.length} de ${linhasFinal.length} linhas):</p>`;
-        html += `<div class="tabela-wrap"><table class="dados-csv"><thead><tr>`;
-        cabFinal.forEach((c) => { html += `<th>${escapeHtml(c)}</th>`; });
-        html += `</tr></thead><tbody>`;
-        amostra.forEach((r) => {
-          html += `<tr>`;
-          r.forEach((cell) => { html += `<td>${escapeHtml(cell)}</td>`; });
-          html += `</tr>`;
+      function renderCsvPreview() {
+        if (!resHeaders.length) return;
+        const { head, body } = buildFinalCsv();
+        const sample = body.slice(0, 8);
+        let html = '<table class="w-full text-left border-collapse text-xs"><thead class="bg-slate-100 border-b border-slate-200"><tr>';
+        head.forEach(h => { html += `<th class="py-2 px-3 font-semibold text-slate-700">${escapeHtml(h)}</th>`; });
+        html += '</tr></thead><tbody class="divide-y divide-slate-100">';
+        sample.forEach(row => {
+          html += '<tr>';
+          row.forEach(cell => { html += `<td class="py-1.5 px-3 font-mono-code text-slate-800">${escapeHtml(cell)}</td>`; });
+          html += '</tr>';
         });
-        html += `</tbody></table></div>`;
-        m3Preview.innerHTML = html;
+        html += '</tbody></table>';
+        resCsvPreview.innerHTML = html;
+        resCsvPreview.classList.remove('hidden');
       }
 
-      function escCsv(val, delim) {
-        const s = String(val ?? "");
-        if (s.includes('"') || s.includes(delim) || s.includes("
-") || s.includes("")) {
+      function renderCsvCols() {
+        resCsvCols.innerHTML = resHeaders.map((h, idx) => {
+          const sug = suggestColAction(h);
+          return `
+            <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50">
+              <label for="resCol_${idx}" class="block text-xs font-semibold text-slate-800 mb-1 truncate" title="${escapeHtml(h)}">Coluna: ${escapeHtml(h)}</label>
+              <select id="resCol_${idx}" data-idx="${idx}" class="res-col-action w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs">
+                <option value="keep" ${sug === 'keep' ? 'selected' : ''}>Manter</option>
+                <option value="remove" ${sug === 'remove' ? 'selected' : ''}>Suprimir ([SUPRIMIDO])</option>
+                <option value="generalize" ${sug === 'generalize' ? 'selected' : ''}>Generalizar (faixa/ano)</option>
+                <option value="code" ${sug === 'code' ? 'selected' : ''}>Código (PART_NNN)</option>
+              </select>
+            </div>
+          `;
+        }).join('');
+        resCsvCols.querySelectorAll('.res-col-action').forEach(el => el.addEventListener('change', renderCsvPreview));
+      }
+
+      resCsvInput.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+          const txt = String(ev.target.result || '').replace(/^\uFEFF/, '');
+          const lines = txt.split(/\r?\n/).filter(l => l.trim() !== '');
+          if (lines.length < 2) {
+            btnResDownloadCsv.disabled = true;
+            return;
+          }
+          resDelim = detectCsvDelim(lines[0]);
+          resHeaders = splitCsvLine(lines[0], resDelim);
+          resRows = lines.slice(1).map(l => splitCsvLine(l, resDelim));
+          renderCsvCols();
+          renderCsvPreview();
+          btnResDownloadCsv.disabled = false;
+        };
+        r.readAsText(f, 'UTF-8');
+        e.target.value = '';
+      });
+
+      function escapeCsvCell(val, delim) {
+        const s = String(val ?? '');
+        if (s.includes('"') || s.includes(delim) || s.includes('\n') || s.includes('\r')) {
           return `"${s.replace(/"/g, '""')}"`;
         }
         return s;
       }
 
-      m3Modo.addEventListener("change", atualizarModoM3);
-      m3Gran.addEventListener("change", () => {
-        if (m3TextoEntrada.value.trim()) m3TextoSaida.value = tratarTextoPesquisaM3(m3TextoEntrada.value);
-        if (csvHeaders.length) renderPreviewM3();
-      });
-
-      document.getElementById("m3-btn-processar-texto").addEventListener("click", () => {
-        m3TextoSaida.value = tratarTextoPesquisaM3(m3TextoEntrada.value);
-      });
-
-      document.getElementById("m3-btn-exemplo-texto").addEventListener("click", () => {
-        m3TextoEntrada.value = "Participante fictício de 34 anos, matrícula 22.1.4821, assumiu cargo de coordenação em departamento específico em 15/03/2021. E-mail fictício: teste@exemplo.edu.br, CEP 35400-000.";
-        m3TextoSaida.value = tratarTextoPesquisaM3(m3TextoEntrada.value);
-      });
-
-      m3ArquivoCsv.addEventListener("change", (ev) => {
-        const arq = ev.target.files && ev.target.files[0];
-        if (!arq) return;
-        const reader = new FileReader();
-        reader.onload = function (e) {
-          const raw = String(e.target.result || "").replace(/^﻿/, "");
-          const lines = raw.split(/?
-/).filter((l) => l.trim() !== "");
-          if (lines.length < 2) {
-            m3Colunas.innerHTML = `<div class="aviso aviso-alerta">Arquivo CSV vazio ou sem registros.</div>`;
-            m3BtnBaixarCsv.disabled = true;
-            return;
-          }
-          csvDelim = detectarDelim(lines[0]);
-          csvHeaders = parseCsvLinha(lines[0], csvDelim);
-          csvRows = lines.slice(1).map((l) => parseCsvLinha(l, csvDelim));
-          renderColunasM3();
-          renderPreviewM3();
-          m3BtnBaixarCsv.disabled = false;
-        };
-        reader.readAsText(arq, "utf-8");
-      });
-
-      m3BtnBaixarCsv.addEventListener("click", () => {
-        if (!csvHeaders.length) return;
-        const { cabFinal, linhasFinal } = construirCsvFinalM3();
-        const out = [
-          cabFinal.map((c) => escCsv(c, csvDelim)).join(csvDelim),
-          ...linhasFinal.map((r) => r.map((c) => escCsv(c, csvDelim)).join(csvDelim))
+      btnResDownloadCsv.addEventListener('click', () => {
+        if (!resHeaders.length) return;
+        const { head, body } = buildFinalCsv();
+        const lines = [
+          head.map(c => escapeCsvCell(c, resDelim)).join(resDelim),
+          ...body.map(r => r.map(c => escapeCsvCell(c, resDelim)).join(resDelim))
         ];
-        const blob = new Blob(["﻿" + out.join("
-")], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "pesquisa_csv_tratado.csv";
+        const dateStr = new Date().toISOString().slice(0, 10);
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `pesquisa_csv_anonimizado_${dateStr}.csv`;
         a.click();
-        URL.revokeObjectURL(url);
       });
 
-      document.getElementById("m3-btn-relatorio").addEventListener("click", () => {
-        const sels = Array.from(m3Colunas.querySelectorAll(".m3-col-sel"));
-        const detalhes = sels.length
-          ? sels.map((s, i) => `  - ${csvHeaders[i]}: ${s.value}`).join("
-")
-          : "  - Nenhum CSV processado nesta sessão.";
-        m3Relatorio.style.display = "block";
-        m3Relatorio.textContent = [
-          "RELATÓRIO METODOLÓGICO — MÓDULO 3 (PESQUISA CIENTÍFICA / CSV)",
-          `Data/Hora: ${new Date().toLocaleString("pt-BR")}`,
-          `Modo: ${m3Modo.options[m3Modo.selectedIndex].text}`,
-          `Generalização de datas: ${m3Gran.options[m3Gran.selectedIndex].text}`,
-          "Colunas tratadas:",
-          detalhes
-        ].join("
-");
+      document.getElementById('btnResDownloadReport').addEventListener('click', () => {
+        const sels = Array.from(resCsvCols.querySelectorAll('.res-col-action'));
+        const colSummary = sels.length
+          ? sels.map((s, i) => `- ${resHeaders[i]}: ${s.value}`).join('\n')
+          : '- Nenhum CSV processado nesta sessão.';
+        const reportTxt = [
+          'RELATÓRIO METODOLÓGICO — MÓDULO 3 (PESQUISA CIENTÍFICA / CSV)',
+          `Data/Hora: ${new Date().toLocaleString('pt-BR')}`,
+          `Modo: ${resModeEl.options[resModeEl.selectedIndex].text}`,
+          `Generalização de datas: ${resDateGranEl.options[resDateGranEl.selectedIndex].text}`,
+          'Colunas CSV:',
+          colSummary,
+          'Nota: Não substitui avaliação formal de risco estatístico nem revisão humana contextual.'
+        ].join('\n');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        const blob = new Blob(['\uFEFF' + reportTxt], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `relatorio_metodologico_pesquisa_${dateStr}.txt`;
+        a.click();
       });
+
+      if (window.lucide) window.lucide.createIcons();
     })();
   </script>
+
+  <div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper><div class="vw-plugin-top-wrapper"></div></div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>try { if (window.VLibras) new window.VLibras.Widget('https://vlibras.gov.br/app'); } catch (e) {}</script>
 </body>
 </html>

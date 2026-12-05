@@ -337,7 +337,8 @@
     body.high-contrast label[for="studioMergeInput"],
     body.high-contrast label[for="studioImgInput"],
     body.high-contrast label[for="resCsvInput"],
-    body.high-contrast label[for="resFileInput"] {
+    body.high-contrast label[for="resFileInput"],
+    body.high-contrast #btnResDownloadOriginal {
       background-color: #000000 !important;
       color: #FFFF00 !important;
       border: 1.5px solid #FFFF00 !important;
@@ -1311,9 +1312,18 @@
             <div class="flex items-center gap-2">
               <button id="btnResCopyText" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">Copiar Texto Tratado</button>
               <button id="btnResDownloadText" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">Baixar Texto (.TXT)</button>
+              <button id="btnResDownloadOriginal" type="button" disabled style="background-color: var(--brand-primary);" class="px-2.5 py-1 rounded-lg text-xs font-semibold disabled:opacity-40 text-white hover:opacity-90 transition" title="Disponível quando um arquivo .docx ou .odt é importado acima">Baixar no Molde Original (.docx / .odt)</button>
             </div>
           </div>
           <textarea id="resTextOutput" rows="4" readonly placeholder="O texto tratado aparecerá aqui..." class="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 outline-none"></textarea>
+          <div id="resMoldLimitationsBox" class="p-3 rounded-lg bg-amber-50/80 border border-amber-200 text-[11px] text-amber-950 leading-relaxed space-y-1">
+            <p><strong class="text-amber-900">Limitações da exportação no molde original (.docx / .odt):</strong></p>
+            <ul class="list-disc pl-4 space-y-0.5">
+              <li>A preservação de cabeçalhos, rodapés, parágrafos e tabelas funciona em arquivos <code>.docx</code> e <code>.odt</code> (excluindo arquivos <code>.doc</code> antigos do Word 97–2003, PDFs com layout complexo e imagens, que seguem em <code>.txt</code> ou pela Aba 1/Aba 2).</li>
+              <li>Se uma palavra ou dado estiver partido entre trechos com formatações diferentes dentro do arquivo (por exemplo, metade em negrito e metade normal), a substituição automática pode não alcançá-lo integralmente — revise o arquivo baixado antes de compartilhar.</li>
+              <li>A substituição atua sobre o conteúdo textual da estrutura XML; caixas de texto flutuantes, gráficos embutidos ou comentários/notas de rodapé externos podem exigir conferência manual.</li>
+            </ul>
+          </div>
         </div>
 
         <div class="space-y-3 pt-4 border-t border-slate-200">
@@ -4053,11 +4063,102 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
         showToast('Arquivo .TXT de pesquisa baixado.');
       });
 
+      const btnResDownloadOrig = document.getElementById('btnResDownloadOriginal');
+      let resOriginalArchive = null; // { kind: 'docx' | 'odt', baseName: string, buffer: ArrayBuffer }
+
+      function applyResearchReplacementsToTextNodeStr(str) {
+        let s = String(str || '');
+        if (!s) return s;
+        s = s.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[EMAIL_REMOVIDO]');
+        s = s.replace(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, '[CPF_REMOVIDO]');
+        s = s.replace(/\b\d{2}\.[12]\.\d{4}\b/g, '[MATRICULA_REMOVIDA]');
+        s = s.replace(/\b\d{5}-?\d{3}\b/g, '[CEP_REMOVIDO]');
+        s = s.replace(/\b(\d{2})\/(\d{2})\/(\d{4})\b/g, (_, d, m, y) => resFormatDate(d, m, y));
+        s = s.replace(/\b(\d{1,3})\s*anos?\b/gi, (_, age) => resAgeBand(age));
+        return s;
+      }
+
+      async function buildModifiedRichArchive(archiveInfo) {
+        const ok = await window.ensureDocxOdtLibrary();
+        if (!ok || !window.JSZip) {
+          throw new Error('Biblioteca JSZip indisponível para gerar o arquivo no molde original.');
+        }
+        const zip = await window.JSZip.loadAsync(archiveInfo.buffer.slice(0));
+        const parser = new DOMParser();
+        const serializer = new XMLSerializer();
+
+        function updateXmlTextNodes(xmlStr) {
+          const doc = parser.parseFromString(xmlStr, 'application/xml');
+          if (doc.getElementsByTagName('parsererror').length > 0) return xmlStr;
+          const allEls = doc.getElementsByTagName('*');
+          for (let i = 0; i < allEls.length; i++) {
+            const el = allEls[i];
+            if (el.localName === 't' && el.childNodes.length > 0) {
+              for (let c = 0; c < el.childNodes.length; c++) {
+                const ch = el.childNodes[c];
+                if (ch.nodeType === 3 && ch.nodeValue) {
+                  ch.nodeValue = applyResearchReplacementsToTextNodeStr(ch.nodeValue);
+                }
+              }
+            } else if (archiveInfo.kind === 'odt' && el.childNodes.length > 0) {
+              for (let c = 0; c < el.childNodes.length; c++) {
+                const ch = el.childNodes[c];
+                if (ch.nodeType === 3 && ch.nodeValue && ch.nodeValue.trim()) {
+                  ch.nodeValue = applyResearchReplacementsToTextNodeStr(ch.nodeValue);
+                }
+              }
+            }
+          }
+          return serializer.serializeToString(doc);
+        }
+
+        const targetEntries = Object.keys(zip.files).filter(path => {
+          if (zip.files[path].dir) return false;
+          if (archiveInfo.kind === 'docx') {
+            return /^word\/(document|header\d*|footer\d*)\.xml$/i.test(path);
+          }
+          return /^(content|styles)\.xml$/i.test(path);
+        });
+
+        for (const p of targetEntries) {
+          const origXml = await zip.file(p).async('string');
+          const updatedXml = updateXmlTextNodes(origXml);
+          zip.file(p, updatedXml);
+        }
+
+        const mime = archiveInfo.kind === 'docx'
+          ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          : 'application/vnd.oasis.opendocument.text';
+        const blob = await zip.generateAsync({ type: 'blob', mimeType: mime });
+        return blob;
+      }
+
+      if (btnResDownloadOrig) {
+        btnResDownloadOrig.addEventListener('click', async () => {
+          if (!resOriginalArchive) {
+            showToast('Importe um arquivo .docx ou .odt para baixar no molde original.');
+            return;
+          }
+          try {
+            showToast('Gerando arquivo no molde original com substituições aplicadas...');
+            const blob = await buildModifiedRichArchive(resOriginalArchive);
+            const dateStr = new Date().toISOString().slice(0, 10);
+            const ext = resOriginalArchive.kind;
+            downloadBlob(`${resOriginalArchive.baseName}_tratado_${dateStr}.${ext}`, blob);
+            showToast(`Arquivo .${ext} baixado preservando o molde original!`);
+          } catch (err) {
+            showToast(err && err.message ? err.message : 'Erro ao gerar arquivo no molde original.');
+          }
+        });
+      }
+
       document.getElementById('resFileInput').addEventListener('change', async (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const lowerName = file.name.toLowerCase();
         const isPdf = lowerName.endsWith('.pdf') || file.type === 'application/pdf';
+        const isDocx = lowerName.endsWith('.docx');
+        const isOdt = lowerName.endsWith('.odt');
         const isRichOrImg = /\.(docx|odt|doc|png|jpe?g|webp|bmp|gif|tiff?)$/i.test(lowerName) || (file.type && file.type.startsWith('image/'));
         if (file.size > 15 * 1024 * 1024) {
           showToast('Arquivo excede o limite de 15 MB para processamento local.');
@@ -4067,27 +4168,43 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
 
         try {
           let extractedText = '';
-          if (isPdf) {
-            showToast('Extraindo texto do PDF para pesquisa localmente...');
-            if (window.ensurePdfLibraries) await window.ensurePdfLibraries();
-            if (!window.pdfjsLib) {
-              showToast('Leitor de PDF indisponível. Verifique sua conexão.');
-              e.target.value = '';
-              return;
-            }
+          if (isDocx || isOdt) {
             const buf = await file.arrayBuffer();
-            const pdf = await getPdfDocumentSafe(buf);
-            const pages = [];
-            for (let p = 1; p <= pdf.numPages; p++) {
-              const page = await pdf.getPage(p);
-              const content = await page.getTextContent();
-              pages.push(content.items.map(it => it.str).join(' '));
-            }
-            extractedText = pages.join('\n\n').trim();
-          } else if (isRichOrImg) {
-            extractedText = await window.extractTextFromRichOrImageFile(file, (msg) => showToast(msg));
+            resOriginalArchive = {
+              kind: isDocx ? 'docx' : 'odt',
+              baseName: file.name.replace(/\.(docx|odt)$/i, ''),
+              buffer: buf
+            };
+            if (btnResDownloadOrig) btnResDownloadOrig.disabled = false;
+            extractedText = await window.extractTextFromRichOrImageFile(
+              new File([buf], file.name, { type: file.type }),
+              (msg) => showToast(msg)
+            );
           } else {
-            extractedText = await file.text();
+            resOriginalArchive = null;
+            if (btnResDownloadOrig) btnResDownloadOrig.disabled = true;
+            if (isPdf) {
+              showToast('Extraindo texto do PDF para pesquisa localmente...');
+              if (window.ensurePdfLibraries) await window.ensurePdfLibraries();
+              if (!window.pdfjsLib) {
+                showToast('Leitor de PDF indisponível. Verifique sua conexão.');
+                e.target.value = '';
+                return;
+              }
+              const buf = await file.arrayBuffer();
+              const pdf = await getPdfDocumentSafe(buf);
+              const pages = [];
+              for (let p = 1; p <= pdf.numPages; p++) {
+                const page = await pdf.getPage(p);
+                const content = await page.getTextContent();
+                pages.push(content.items.map(it => it.str).join(' '));
+              }
+              extractedText = pages.join('\n\n').trim();
+            } else if (isRichOrImg) {
+              extractedText = await window.extractTextFromRichOrImageFile(file, (msg) => showToast(msg));
+            } else {
+              extractedText = await file.text();
+            }
           }
 
           resTextIn.value = extractedText || '[Nenhum texto legível encontrado no arquivo.]';

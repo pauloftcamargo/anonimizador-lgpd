@@ -9,6 +9,8 @@
   <script id="pdfjs-primary" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
   <script id="jspdf-primary" src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
   <script id="pdflib-primary" src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" crossorigin="anonymous"></script>
+  <script id="jszip-primary" src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
+  <script id="tesseract-primary" src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" crossorigin="anonymous"></script>
   <script>
     window.PDFJS_WORKER_URLS = [
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
@@ -50,6 +52,128 @@
       ], () => Boolean(window.PDFLib));
       return Promise.all([p1, p2, p3]);
     };
+    window.ensureDocxOdtLibrary = function() {
+      if (window.JSZip) return Promise.resolve(true);
+      const urls = [
+        'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+        'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+        'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js'
+      ];
+      return new Promise((resolve) => {
+        let idx = 0;
+        function tryNext() {
+          if (window.JSZip) return resolve(true);
+          if (idx >= urls.length) return resolve(false);
+          const s = document.createElement('script');
+          s.src = urls[idx++];
+          s.crossOrigin = 'anonymous';
+          s.onload = () => setTimeout(() => window.JSZip ? resolve(true) : tryNext(), 30);
+          s.onerror = () => tryNext();
+          document.head.appendChild(s);
+        }
+        tryNext();
+      });
+    };
+
+    window.ensureOcrLibrary = function() {
+      if (window.Tesseract && typeof window.Tesseract.recognize === 'function') return Promise.resolve(true);
+      const urls = [
+        'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+        'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js'
+      ];
+      return new Promise((resolve) => {
+        let idx = 0;
+        function tryNext() {
+          if (window.Tesseract && typeof window.Tesseract.recognize === 'function') return resolve(true);
+          if (idx >= urls.length) return resolve(false);
+          const s = document.createElement('script');
+          s.src = urls[idx++];
+          s.crossOrigin = 'anonymous';
+          s.onload = () => setTimeout(() => (window.Tesseract && typeof window.Tesseract.recognize === 'function') ? resolve(true) : tryNext(), 40);
+          s.onerror = () => tryNext();
+          document.head.appendChild(s);
+        }
+        tryNext();
+      });
+    };
+
+    window.extractTextFromRichOrImageFile = async function(file, onStatus) {
+      const name = (file && file.name ? file.name : '').toLowerCase();
+      const type = (file && file.type ? file.type : '').toLowerCase();
+
+      if (name.endsWith('.doc') && !name.endsWith('.docx')) {
+        throw new Error('Formato .doc antigo (Word 97-2003) não suportado diretamente no navegador. Salve como .docx, .odt ou .pdf e tente novamente.');
+      }
+
+      if (name.endsWith('.docx') || name.endsWith('.odt')) {
+        if (onStatus) onStatus('Lendo documento ' + (name.endsWith('.docx') ? 'Word (.docx)' : 'OpenDocument (.odt)') + ' localmente...');
+        const ok = await window.ensureDocxOdtLibrary();
+        if (!ok || !window.JSZip) {
+          throw new Error('Não foi possível carregar o leitor de .docx/.odt. Verifique sua conexão e tente novamente.');
+        }
+        const buf = await file.arrayBuffer();
+        const zip = await window.JSZip.loadAsync(buf);
+        const xmlPath = name.endsWith('.docx') ? 'word/document.xml' : 'content.xml';
+        const xmlFile = zip.file(xmlPath);
+        if (!xmlFile) {
+          throw new Error('Estrutura interna do arquivo inválida ou protegida por senha.');
+        }
+        const xmlStr = await xmlFile.async('string');
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(xmlStr, 'application/xml');
+        const blocks = [];
+        if (name.endsWith('.docx')) {
+          const paras = xmlDoc.getElementsByTagNameNS('*', 'p');
+          for (let i = 0; i < paras.length; i++) {
+            let line = '';
+            const walker = xmlDoc.createTreeWalker(paras[i], NodeFilter.SHOW_ELEMENT, null);
+            let node = walker.nextNode();
+            while (node) {
+              const ln = node.localName;
+              if (ln === 't') line += node.textContent || '';
+              else if (ln === 'tab') line += '\t';
+              else if (ln === 'br' || ln === 'cr') line += '\n';
+              node = walker.nextNode();
+            }
+            if (line.trim()) blocks.push(line.trim());
+          }
+        } else {
+          const nodes = xmlDoc.querySelectorAll('p, h');
+          if (nodes.length > 0) {
+            nodes.forEach(n => {
+              const t = (n.textContent || '').trim();
+              if (t) blocks.push(t);
+            });
+          } else {
+            const allP = xmlDoc.getElementsByTagNameNS('*', 'p');
+            for (let i = 0; i < allP.length; i++) {
+              const t = (allP[i].textContent || '').trim();
+              if (t) blocks.push(t);
+            }
+          }
+        }
+        return blocks.join('\n\n');
+      }
+
+      if (type.startsWith('image/') || /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i.test(name)) {
+        if (onStatus) onStatus('Executando OCR local na imagem (pode levar alguns segundos)...');
+        const ok = await window.ensureOcrLibrary();
+        if (!ok || !window.Tesseract) {
+          throw new Error('Não foi possível carregar o motor de OCR local. Verifique sua conexão e tente novamente.');
+        }
+        const result = await window.Tesseract.recognize(file, 'por', {
+          logger: m => {
+            if (onStatus && m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+              onStatus('Extraindo texto da imagem (OCR local): ' + Math.round(m.progress * 100) + '%');
+            }
+          }
+        });
+        return (result && result.data && result.data.text ? result.data.text : '').trim();
+      }
+
+      return null;
+    };
+
     window.addEventListener('DOMContentLoaded', () => {
       window.ensurePdfLibraries();
     });
@@ -212,7 +336,8 @@
     body.high-contrast label[for="studioPdfInput"],
     body.high-contrast label[for="studioMergeInput"],
     body.high-contrast label[for="studioImgInput"],
-    body.high-contrast label[for="resCsvInput"] {
+    body.high-contrast label[for="resCsvInput"],
+    body.high-contrast label[for="resFileInput"] {
       background-color: #000000 !important;
       color: #FFFF00 !important;
       border: 1.5px solid #FFFF00 !important;
@@ -386,10 +511,10 @@
           </div>
           <div class="space-y-1.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
             <p>
-              <strong class="text-slate-800">Feita para ajudar na rotina:</strong> Esta ferramenta nasceu da prática diária de um servidor público da <strong class="text-slate-800">UFOP</strong> com o objetivo simples de poupar tempo e dar mais segurança a quem precisa tarjar, comprimir ou organizar documentos no dia a dia. Por ser um projeto <em>open source</em> (código aberto sob <strong class="text-slate-800">Licença MIT</strong>), qualquer pessoa ou órgão público pode utilizá-la livremente, estudar como funciona, adaptá-la à realidade da sua equipe ou propor melhorias.
+              <strong class="text-slate-800">Feita para ajudar na rotina:</strong> Esta ferramenta nasceu da prática diária de um servidor público da <strong class="text-slate-800">UFOP</strong> com o objetivo simples de poupar tempo e dar mais segurança a quem precisa tarjar, comprimir, organizar documentos ou preparar bases de pesquisa no dia a dia. Por ser um projeto <em>open source</em> (código aberto sob <strong class="text-slate-800">Licença MIT</strong>), qualquer pessoa ou órgão público pode utilizá-la livremente, estudar como funciona, adaptá-la à realidade da sua equipe ou propor melhorias.
             </p>
             <p>
-              <strong class="text-slate-800">Como utilizar:</strong> Todo o processamento acontece <strong>100% no seu navegador</strong>, sem envio de dados para servidores externos. Insira o texto ou abra um arquivo (<code>.pdf</code>, <code>.txt</code>, <code>.md</code> ou <code>.csv</code>), escolha a técnica de tratamento desejada, revise os destaques ou aplique tarjas manuais e exporte o documento final. Para reduzir o tamanho de arquivos pesados ou juntar/dividir páginas antes de protocolar, utilize a aba <strong>Estúdio PDF &amp; Imagens</strong> no topo.
+              <strong class="text-slate-800">Como utilizar o Anonimizador LGPD:</strong> Todo o processamento acontece <strong>100% no seu navegador</strong>, sem envio de dados para servidores externos. Insira o texto ou abra um arquivo (<code>.pdf</code>, <code>.docx</code>, <code>.odt</code>, imagem com OCR, <code>.txt</code>, <code>.md</code> ou <code>.csv</code>), escolha a técnica de tratamento desejada, revise os destaques ou aplique tarjas manuais e exporte o documento final. Use as abas no topo para acessar também o <strong>Estúdio PDF &amp; Imagens</strong> e o módulo de <strong>Pesquisa Científica &amp; CSV</strong>.
             </p>
           </div>
         </div>
@@ -412,7 +537,7 @@
                     <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
                     <span class="text-xs font-bold text-slate-800">Inserir Documento</span>
                   </div>
-                  <p class="text-[11px] text-slate-600 leading-snug">Cole o texto na área original ou clique em <strong>Abrir Arquivo</strong> (<code>.pdf</code>, <code>.txt</code>, <code>.md</code>, <code>.csv</code>).</p>
+                  <p class="text-[11px] text-slate-600 leading-snug">Cole o texto na área original ou clique em <strong>Abrir Arquivo</strong> (<code>.pdf</code>, <code>.docx</code>, <code>.odt</code>, imagem/OCR, <code>.txt</code>).</p>
                 </div>
               </div>
               <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
@@ -476,10 +601,10 @@
             <i data-lucide="file-lock-2" aria-hidden="true" class="w-3.5 h-3.5 text-amber-600"></i>
             <span id="lblSample2">Exemplo Parecer Social / Sigiloso</span>
           </button>
-          <label for="fileInput" style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border); color: var(--brand-primary);" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border hover:opacity-90 cursor-pointer transition">
+          <label for="fileInput" style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border); color: var(--brand-primary);" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border hover:opacity-90 cursor-pointer transition" title="Suporta PDF, Word (.docx), LibreOffice (.odt), Imagens com OCR (.png, .jpg, .webp) e texto (.txt, .md, .csv)">
             <i data-lucide="upload" aria-hidden="true" class="w-3.5 h-3.5"></i>
-            <span>Abrir Arquivo (.pdf, .txt, .md, .csv)</span>
-            <input id="fileInput" type="file" accept=".pdf,.txt,.md,.csv,.json,.log" class="sr-only" />
+            <span>Abrir Arquivo (.pdf, .docx, .odt, imagem/OCR, .txt)</span>
+            <input id="fileInput" type="file" accept=".pdf,.docx,.odt,.doc,.txt,.md,.csv,.json,.log,image/png,image/jpeg,image/webp,image/bmp" class="sr-only" />
           </label>
         </div>
 
@@ -740,15 +865,89 @@
     <!-- ===================================================================== -->
     <div id="suiteViewStudio" role="tabpanel" aria-labelledby="suiteTabStudio" class="hidden space-y-5">
 
-      <!-- Intro Banner -->
-      <section aria-label="Sobre o Estúdio PDF e Imagens" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+      <!-- Intro Banner + Usage Guide & Flowchart -->
+      <section aria-label="Sobre e como utilizar o Estúdio PDF e Imagens" class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-4 space-y-4">
         <div class="flex items-start gap-3">
           <div style="background-color: var(--brand-soft-bg); color: var(--brand-primary); border-color: var(--brand-soft-border);" class="p-2 rounded-lg border shrink-0 mt-0.5" aria-hidden="true">
-            <i data-lucide="file-cog" class="w-5 h-5"></i>
+            <i data-lucide="file-cog" class="w-4 h-4"></i>
           </div>
-          <div class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
-            <strong class="text-slate-800">Estúdio PDF &amp; Imagens (100% Local no Navegador):</strong> Comprima PDFs pesados de scanner, junte ou divida páginas, gire folhas invertidas, reduza o peso de imagens, aplique tarjas pretas manuais em fotos/documentos e converta imagens em um único PDF — tudo sem enviar nenhum arquivo para a internet.
+          <div class="space-y-1.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+            <p>
+              <strong class="text-slate-800">Estúdio PDF &amp; Imagens (100% Local no Navegador):</strong> Ferramenta integrada para preparar arquivos antes de protocolar no SEI ou enviar para anonimização — comprima PDFs digitalizados pesados, junte ou extraia páginas, gire folhas invertidas, reduza o tamanho de fotos e aplique tarjas pretas manuais em imagens sem enviar nenhum dado para servidores externos.
+            </p>
+            <p>
+              <strong class="text-slate-800">Como utilizar:</strong> Escolha uma das três subferramentas abaixo (<strong>Comprimir PDF</strong>, <strong>Juntar, Dividir e Girar PDF</strong> ou <strong>Comprimir, Tarjar e Converter Imagens</strong>), selecione seus arquivos locais, ajuste a qualidade ou a ordem/tarjas das páginas e baixe o arquivo pronto — ou clique em <strong>Enviar para Anonimizador LGPD</strong> para tarjar dados pessoais na sequência.
+            </p>
           </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <i data-lucide="git-commit-horizontal" aria-hidden="true" class="w-3.5 h-3.5 text-[var(--brand-primary)]"></i>
+              Fluxo de Trabalho (Passo a Passo)
+            </span>
+            <span class="text-[11px] text-slate-400 hidden sm:inline">Edição e compressão local em 4 etapas</span>
+          </div>
+
+          <ol aria-label="Organograma passo a passo do Estúdio PDF e Imagens" class="grid grid-cols-1 md:grid-cols-4 gap-2.5 items-stretch">
+            <li class="relative flex items-stretch">
+              <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
+                    <span class="text-xs font-bold text-slate-800">Escolher Subferramenta</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 leading-snug">Selecione acima entre <strong>Comprimir PDF</strong>, <strong>Juntar/Dividir PDF</strong> ou <strong>Imagens</strong>.</p>
+                </div>
+              </div>
+              <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </div>
+            </li>
+
+            <li class="relative flex items-stretch">
+              <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
+                    <span class="text-xs font-bold text-slate-800">Carregar Arquivos</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 leading-snug">Abra um ou mais arquivos <code>.pdf</code> ou fotos (<code>JPG</code>, <code>PNG</code>, <code>WebP</code>) direto do computador.</p>
+                </div>
+              </div>
+              <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </div>
+            </li>
+
+            <li class="relative flex items-stretch">
+              <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
+                    <span class="text-xs font-bold text-slate-800">Ajustar ou Tarjar</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 leading-snug">Defina o nível de compressão, reordene/gire páginas ou arraste o mouse para <strong>tarjar imagens</strong>.</p>
+                </div>
+              </div>
+              <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </div>
+            </li>
+
+            <li class="flex items-stretch">
+              <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">4</span>
+                    <span class="text-xs font-bold text-slate-800">Baixar ou Anonimizar</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 leading-snug">Salve o PDF/imagem otimizado ou envie direto para a <strong>aba 1 (Anonimizador LGPD)</strong>.</p>
+                </div>
+              </div>
+            </li>
+          </ol>
         </div>
       </section>
 
@@ -981,15 +1180,92 @@
     <!-- SUITE VIEW 3: PESQUISA CIENTÍFICA & PLANILHA SIMPLES (CSV)            -->
     <!-- ===================================================================== -->
     <div id="suiteViewResearch" role="tabpanel" aria-labelledby="suiteTabResearch" class="hidden space-y-5">
-      <section aria-label="Sobre o módulo de pesquisa científica" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+      <!-- Intro Banner + Usage Guide & Flowchart -->
+      <section aria-label="Sobre e como utilizar o módulo de pesquisa científica" class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-4 space-y-4">
         <div class="flex items-start gap-3">
           <div style="background-color: var(--brand-soft-bg); color: var(--brand-primary); border-color: var(--brand-soft-border);" class="p-2 rounded-lg border shrink-0 mt-0.5" aria-hidden="true">
-            <i data-lucide="microscope" class="w-5 h-5"></i>
+            <i data-lucide="microscope" class="w-4 h-4"></i>
           </div>
-          <div class="text-xs sm:text-[13px] text-slate-600 leading-relaxed space-y-1">
-            <p><strong class="text-slate-800">Pesquisa Científica e Planilha Simples (CSV — 100% Local):</strong> Apoia o tratamento de textos qualitativos, entrevistas e planilhas CSV leves/moderadas no navegador, separando <strong>Anonimização irreversível</strong> (sem chave de retorno) de <strong>Pseudonimização</strong> (sujeita à LGPD).</p>
-            <p class="text-[11px] text-slate-500"><strong>Limitações técnicas:</strong> O módulo CSV é indicado para bases leves/moderadas em UTF-8 (separadores <code>,</code> ou <code>;</code>). Não calcula métricas formais de risco estatístico (<em>k</em>-anonimato, <em>l</em>-diversidade) nem substitui a revisão humana em relatos longos ou combinações de quase-identificadores.</p>
+          <div class="space-y-1.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+            <p>
+              <strong class="text-slate-800">Pesquisa Científica e Planilha Simples (CSV — 100% Local):</strong> Módulo dedicado ao preparo ético e em conformidade com a LGPD (Arts. 7º, IV; 11, II, "c"; 12 e 13) de transcrições de entrevistas, relatos qualitativos, respostas abertas e planilhas CSV leves ou moderadas, tudo executado localmente no seu navegador.
+            </p>
+            <p>
+              <strong class="text-slate-800">Como utilizar:</strong> Defina primeiro o <strong>modo jurídico-metodológico</strong> (anonimização irreversível ou pseudonimização) e a <strong>granularidade de datas</strong>. Em seguida, cole o texto ou importe um arquivo (<code>.docx</code>, <code>.odt</code>, <code>.pdf</code>, imagem com OCR, <code>.txt</code> ou <code>.md</code>) para suprimir identificadores e generalizar idades, ou carregue uma planilha <code>.csv</code> para configurar o tratamento coluna a coluna e baixar os arquivos tratados junto ao relatório metodológico.
+            </p>
+            <p class="text-[11px] text-slate-500">
+              <strong>Limitações técnicas:</strong> O módulo CSV é indicado para bases leves/moderadas em UTF-8 (separadores <code>,</code> ou <code>;</code>). Não calcula métricas formais de risco estatístico (<em>k</em>-anonimato, <em>l</em>-diversidade) nem substitui a revisão humana final em relatos longos ou combinações de quase-identificadores.
+            </p>
           </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <i data-lucide="git-commit-horizontal" aria-hidden="true" class="w-3.5 h-3.5 text-[var(--brand-primary)]"></i>
+              Fluxo de Trabalho (Passo a Passo)
+            </span>
+            <span class="text-[11px] text-slate-400 hidden sm:inline">Tratamento de pesquisa em 4 etapas</span>
+          </div>
+
+          <ol aria-label="Organograma passo a passo do módulo de Pesquisa Científica e CSV" class="grid grid-cols-1 md:grid-cols-4 gap-2.5 items-stretch">
+            <li class="relative flex items-stretch">
+              <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
+                    <span class="text-xs font-bold text-slate-800">Definir Parâmetros</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 leading-snug">Escolha entre <strong>Anonimização</strong> ou <strong>Pseudonimização</strong> e o nível de generalização de datas (Ano, Mês/Ano ou Suprimir).</p>
+                </div>
+              </div>
+              <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </div>
+            </li>
+
+            <li class="relative flex items-stretch">
+              <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
+                    <span class="text-xs font-bold text-slate-800">Inserir Entrevista ou CSV</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 leading-snug">Importe entrevista/documento (<code>.docx</code>, <code>.odt</code>, <code>.pdf</code>, imagem/OCR, <code>.txt</code>) ou abra uma planilha <code>.csv</code>.</p>
+                </div>
+              </div>
+              <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </div>
+            </li>
+
+            <li class="relative flex items-stretch">
+              <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
+                    <span class="text-xs font-bold text-slate-800">Revisar Riscos e Colunas</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 leading-snug">Verifique alertas de <strong>quase-identificadores</strong> no texto ou ajuste cada coluna do CSV (Manter, Suprimir, Generalizar ou Código).</p>
+                </div>
+              </div>
+              <div aria-hidden="true" class="hidden md:flex items-center justify-center pl-1.5 text-slate-400">
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </div>
+            </li>
+
+            <li class="flex items-stretch">
+              <div style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border);" class="flex-1 rounded-xl border p-3 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span style="background-color: var(--brand-primary);" class="w-5 h-5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">4</span>
+                    <span class="text-xs font-bold text-slate-800">Exportar Base e Relatório</span>
+                  </div>
+                  <p class="text-[11px] text-slate-600 leading-snug">Baixe o texto tratado (<code>.txt</code>), o <strong>CSV tratado</strong> e o <strong>Relatório Metodológico</strong> para documentação.</p>
+                </div>
+              </div>
+            </li>
+          </ol>
         </div>
       </section>
 
@@ -1018,14 +1294,25 @@
         <div class="space-y-2 pt-2 border-t border-slate-100">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <label for="resTextInput" class="text-xs font-bold text-slate-800">Texto de Pesquisa / Entrevista / Resposta Aberta</label>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <label for="resFileInput" style="background-color: var(--brand-soft-bg); border-color: var(--brand-soft-border); color: var(--brand-primary);" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border hover:opacity-90 cursor-pointer transition" title="Carregar transcrição ou documento (.docx, .odt, .pdf, imagem com OCR, .txt, .md)">
+                <i data-lucide="file-up" aria-hidden="true" class="w-3.5 h-3.5"></i>
+                <span>Importar Entrevista/Doc (.docx, .odt, .pdf, imagem/OCR, .txt)</span>
+                <input id="resFileInput" type="file" accept=".docx,.odt,.doc,.pdf,.txt,.md,image/png,image/jpeg,image/webp,image/bmp" class="sr-only" />
+              </label>
               <button id="btnResSampleText" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">Carregar exemplo fictício</button>
               <button id="btnResRunText" type="button" style="background-color: var(--brand-primary);" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white hover:opacity-90 transition">Tratar Texto</button>
             </div>
           </div>
           <textarea id="resTextInput" rows="4" placeholder="Cole aqui um trecho de entrevista ou resposta aberta de pesquisa..." class="w-full rounded-lg border border-slate-300 p-3 text-xs text-slate-800 outline-none"></textarea>
           <div id="resQuasiAlert" class="hidden p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-xs"></div>
-          <label for="resTextOutput" class="block text-xs font-bold text-slate-800 pt-1">Texto Tratado</label>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <label for="resTextOutput" class="block text-xs font-bold text-slate-800">Texto Tratado</label>
+            <div class="flex items-center gap-2">
+              <button id="btnResCopyText" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">Copiar Texto Tratado</button>
+              <button id="btnResDownloadText" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">Baixar Texto (.TXT)</button>
+            </div>
+          </div>
           <textarea id="resTextOutput" rows="4" readonly placeholder="O texto tratado aparecerá aqui..." class="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 outline-none"></textarea>
         </div>
 
@@ -2012,6 +2299,9 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
           viewEl.classList.toggle('hidden', !isSel);
         }
       });
+      if (window.lucide) {
+        try { window.lucide.createIcons(); } catch (e) {}
+      }
     }
 
     function setTab(tab) {
@@ -2357,10 +2647,12 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
       document.getElementById('fileInput').addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
-        const maxBytes = isPdf ? 10 * 1024 * 1024 : 2 * 1024 * 1024;
+        const lowerName = file.name.toLowerCase();
+        const isPdf = lowerName.endsWith('.pdf') || file.type === 'application/pdf';
+        const isRichOrImg = /\.(docx|odt|doc|png|jpe?g|webp|bmp|gif|tiff?)$/i.test(lowerName) || (file.type && file.type.startsWith('image/'));
+        const maxBytes = (isPdf || isRichOrImg) ? 15 * 1024 * 1024 : 2 * 1024 * 1024;
         if (file.size > maxBytes) {
-          showToast(`Arquivo excede o limite de ${isPdf ? '10 MB' : '2 MB'} para processamento seguro no navegador.`);
+          showToast(`Arquivo excede o limite de ${(isPdf || isRichOrImg) ? '15 MB' : '2 MB'} para processamento seguro no navegador.`);
           e.target.value = '';
           return;
         }
@@ -2380,6 +2672,25 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
             await loadPdfArrayBufferIntoAnonymizer(arrayBuffer, file.name);
           } catch (err) {
             showToast('Erro ao processar o PDF localmente.');
+          }
+          e.target.value = '';
+          return;
+        }
+
+        if (isRichOrImg) {
+          try {
+            const extracted = await window.extractTextFromRichOrImageFile(file, (msg) => showToast(msg));
+            state.pdfBytes = null;
+            state.pdfFileName = '';
+            state.manualPdfBoxes = {};
+            updatePdfRedactorBtn();
+            state.text = extracted || '[Nenhum texto legível extraído do arquivo.]';
+            state.ignoredKeys.clear();
+            sourceEl.value = state.text;
+            processAndRender();
+            showToast(`Texto de "${file.name}" extraído localmente!`);
+          } catch (err) {
+            showToast(err && err.message ? err.message : 'Erro ao extrair texto do arquivo.');
           }
           e.target.value = '';
           return;
@@ -3708,6 +4019,84 @@ A autenticidade deste documento pode ser conferida no site http://sei.ufop.br/se
 
       document.getElementById('btnResRunText').addEventListener('click', () => {
         resTextOut.value = processResearchText(resTextIn.value);
+      });
+
+      document.getElementById('btnResCopyText').addEventListener('click', () => {
+        if (resTextIn.value.trim()) {
+          resTextOut.value = processResearchText(resTextIn.value);
+        }
+        const val = resTextOut.value;
+        if (!val) {
+          showToast('Não há texto tratado para copiar.');
+          return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val)
+            .then(() => showToast('Texto de pesquisa tratado copiado!'))
+            .catch(() => copyTextFallback(val));
+        } else {
+          copyTextFallback(val);
+        }
+      });
+
+      document.getElementById('btnResDownloadText').addEventListener('click', () => {
+        if (resTextIn.value.trim()) {
+          resTextOut.value = processResearchText(resTextIn.value);
+        }
+        const val = resTextOut.value;
+        if (!val) {
+          showToast('Não há texto tratado para baixar.');
+          return;
+        }
+        const dateStr = new Date().toISOString().slice(0, 10);
+        downloadFile(`pesquisa_texto_tratado_${dateStr}.txt`, val);
+        showToast('Arquivo .TXT de pesquisa baixado.');
+      });
+
+      document.getElementById('resFileInput').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const lowerName = file.name.toLowerCase();
+        const isPdf = lowerName.endsWith('.pdf') || file.type === 'application/pdf';
+        const isRichOrImg = /\.(docx|odt|doc|png|jpe?g|webp|bmp|gif|tiff?)$/i.test(lowerName) || (file.type && file.type.startsWith('image/'));
+        if (file.size > 15 * 1024 * 1024) {
+          showToast('Arquivo excede o limite de 15 MB para processamento local.');
+          e.target.value = '';
+          return;
+        }
+
+        try {
+          let extractedText = '';
+          if (isPdf) {
+            showToast('Extraindo texto do PDF para pesquisa localmente...');
+            if (window.ensurePdfLibraries) await window.ensurePdfLibraries();
+            if (!window.pdfjsLib) {
+              showToast('Leitor de PDF indisponível. Verifique sua conexão.');
+              e.target.value = '';
+              return;
+            }
+            const buf = await file.arrayBuffer();
+            const pdf = await getPdfDocumentSafe(buf);
+            const pages = [];
+            for (let p = 1; p <= pdf.numPages; p++) {
+              const page = await pdf.getPage(p);
+              const content = await page.getTextContent();
+              pages.push(content.items.map(it => it.str).join(' '));
+            }
+            extractedText = pages.join('\n\n').trim();
+          } else if (isRichOrImg) {
+            extractedText = await window.extractTextFromRichOrImageFile(file, (msg) => showToast(msg));
+          } else {
+            extractedText = await file.text();
+          }
+
+          resTextIn.value = extractedText || '[Nenhum texto legível encontrado no arquivo.]';
+          resTextOut.value = processResearchText(resTextIn.value);
+          showToast(`Arquivo "${file.name}" importado e tratado na aba Pesquisa!`);
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'Erro ao importar arquivo na aba Pesquisa.');
+        }
+        e.target.value = '';
       });
 
       function detectCsvDelim(line) {
